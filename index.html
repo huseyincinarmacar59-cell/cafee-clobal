@@ -1217,8 +1217,8 @@ function frame(){
   tag.visible=!!look.name.trim()&&(custOpen||!inside);
   if(custOpen){player.rotation.y=yaw;const off=innerWidth>600?0.55:0,cy0=custCamYaw; // kamera sabit, sürükleyince karakter döner
     cx=p.x+Math.sin(cy0)*2.7+Math.cos(cy0)*off;cz=p.z+Math.cos(cy0)*2.7-Math.sin(cy0)*off;cy=p.y+1.05;}
-  // tezgâhın arkasına geçince: kamera arka duvara sabitlenir, kasayı ve bütün dükkânı karşıdan görür
-  camLock=!custOpen&&p.z<CZ-0.35&&p.z>ZB+0.3&&p.x<X1-0.4;
+  // yazar kasanın önüne gelince (etkileşim alanı): kamera arka duvara sabitlenir, kasayı ve bütün dükkânı karşıdan görür
+  {const st=!custOpen&&p.z<CZ-0.35&&p.z>ZB+0.3?stationAt():null;camLock=!!st&&st.id==='kasa'} // sadece yazar kasanın önünde
   if(camLock){yaw=Math.PI;cx=Math.max(-4.6,Math.min(4.6,p.x))*0.8;cy=IN+3.05;cz=ZB+0.7}
   tmp.set(cx,cy,cz);
   if(!custOpen&&!camLock&&location.hash!=='#top'){const hit=camCollide(p.x,p.y+h,p.z,cx,cy,cz,dt);
