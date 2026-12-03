@@ -677,11 +677,11 @@ let day=1,dayOn=false,dayT=210,spawnT=2,relaxed=false;
 const DAYLEN=210;
 function startDay(){dayOn=true;dayT=DAYLEN;spawnT=2;served=0;missed=0;money=0;tips=0;stars=[];endEl.classList.remove('on');document.getElementById('gDay').textContent='Gün '+day;
   toast(day===1?'Kafe açıldı! Siparişi kasada al, arka odada hazırla ☕':day===2?'Yeni tarifler: Latte ve Cappuccino!':day===3?'Yeni tarifler: Ice Latte ve Frappe!':'Gün '+day+' başladı!')}
-function endDay(){dayOn=false;customers.slice().forEach(c=>{if(c.state!=='leave')leave(c)});tickets.length=0;renderTickets();setHand(null);
+function endDay(){dayOn=false;bank+=money;try{localStorage.setItem('pkBank',bank)}catch(e){};customers.slice().forEach(c=>{if(c.state!=='leave')leave(c)});tickets.length=0;renderTickets();setHand(null);
   const avg=stars.length?(stars.reduce((a,b)=>a+b,0)/stars.length):5;const nxt=day+1;
   const news=nxt===2?'Yarın açılıyor: Latte ve Cappuccino (latte art!)':nxt===3?'Yarın açılıyor: Ice Latte ve Frappe':'';
-  endEl.innerHTML=`<div class="card"><h2>Gün ${day} bitti</h2><div class="r"><span>Servis edilen</span><b>${served}</b></div><div class="r"><span>Kaçan müşteri</span><b>${missed}</b></div><div class="r"><span>Bahşiş</span><b>${tips} ₺</b></div><div class="r"><span>Toplam kazanç</span><b>${money} ₺</b></div><div class="r"><span>Memnuniyet</span><b>★ ${avg.toFixed(1)}</b></div>${news?`<div class="new">${news}</div>`:''}<button id="nextDay">Gün ${nxt}'e başla</button></div>`;
-  endEl.classList.add('on');document.getElementById('nextDay').onclick=()=>{day=nxt;startDay()}}
+  endEl.innerHTML=`<div class="card"><h2>Gün ${day} bitti</h2><div class="r"><span>Servis edilen</span><b>${served}</b></div><div class="r"><span>Kaçan müşteri</span><b>${missed}</b></div><div class="r"><span>Bahşiş</span><b>${tips} ₺</b></div><div class="r"><span>Bugünkü kazanç</span><b>${money} ₺</b></div><div class="r"><span>Kasa</span><b>${bank} ₺</b></div><div class="r"><span>Memnuniyet</span><b>★ ${avg.toFixed(1)}</b></div>${news?`<div class="new">${news}</div>`:''}<button id="nextDay">Gün ${nxt}'e başla</button></div>`;
+  endEl.classList.add('on');document.getElementById('nextDay').onclick=()=>{day=nxt;writeSave();startDay()};writeSave()}
 function updGame(dt){
   if(!dayOn){if(!custOpen&&player.position.z<FRONT-0.5&&!endEl.classList.contains('on'))startDay();return}
   dayT-=dt;spawnT-=dt;
@@ -696,82 +696,196 @@ function gameFrame(dt){netFrame(dt);const inBack=player.position.z<ZB;for(const 
   const t=promptText();prompt.textContent=t;prompt.classList.toggle('on',!!t&&!brewing);
   if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('on')}}
 
-// ================= EŞLEŞME + ONLINE CO-OP (sayfanın canlı oda bağlantısı) =================
-const net={role:null,nr:null,code:null,partner:null,seq:0,lastProc:0,lastAck:0,lastMsg:0,msgSeq:0,msg:null,state:null,sendT:0};
-let ROOM=null;(window.claude?.use?.('room')||Promise.resolve(null)).then(r=>{ROOM=r;mmUI()}).catch(()=>{});
-// UI
+// ================= EŞLEŞME + ONLINE CO-OP (MQTT · 3 kişiye kadar · kalıcı ekip) =================
+// Herkese açık MQTT sunucusu üzerinden çalışır (GitHub Pages, iPhone, PC). Ekip kasten "Ekipten ayrıl" denmedikçe hep aynı odaya döner.
+const NS='pariskafe/v2/',MAXP=3;
+const BROKER=new URLSearchParams(location.search).get('broker')||'wss://broker.emqx.io:8084/mqtt';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const myId=LS.get('pkId',null)||(()=>{const i=Math.random().toString(36).slice(2,10);LS.set('pkId',i);return i})();
+const net={role:null,code:null,team:null,online:{},seq:0,lastProc:{},lastAck:0,lastMsg:0,msgSeq:0,msg:null,sendT:0,gT:0,
+  cli:null,connected:false,seeking:false,seekers:{},matchWait:0,hostId:null,pendingJoin:false,teamSeen:false};
+let bank=LS.get('pkBank',0)|0;window.__net=net;
+// ---------- UI ----------
 const mmBtn=document.createElement('button');mmBtn.id='mmBtn';mmBtn.textContent='Eşleş';document.querySelector('#hud .row').appendChild(mmBtn);
-const mmEl=document.createElement('div');mmEl.id='mm';mmEl.innerHTML=`<div class="card"><h3>Arkadaşınla oyna</h3><p id="mmOnline">Bağlanıyor…</p>
-<button id="mmQuick">Hızlı eşleş</button><button id="mmCreate" class="alt2">Oda kur</button>
-<div class="join"><input id="mmCode" maxlength="6" placeholder="Oda kodu" autocomplete="off"><button id="mmJoin" class="alt2">Katıl</button></div>
-<p id="mmStatus"></p><div class="row2"><button id="mmLeave" class="alt">Ayrıl</button><button id="mmClose" class="alt">Kapat</button></div></div>`;document.body.appendChild(mmEl);
+const mmEl=document.createElement('div');mmEl.id='mm';mmEl.innerHTML=`<div class="card"><h3>Arkadaşlarınla oyna</h3><p id="mmOnline">Bağlanıyor…</p>
+<p id="mmTeam" style="display:none"></p>
+<div id="mmFree"><button id="mmQuick">Hızlı eşleş</button><button id="mmCreate" class="alt2">Oda kur</button>
+<div class="join"><input id="mmCode" maxlength="6" placeholder="Oda kodu" autocomplete="off" autocapitalize="off"><button id="mmJoin" class="alt2">Katıl</button></div></div>
+<p id="mmStatus"></p><div class="row2"><button id="mmLeave" class="alt">Ekipten ayrıl</button><button id="mmClose" class="alt">Kapat</button></div></div>`;document.body.appendChild(mmEl);
 const pBadge=document.createElement('div');pBadge.id='pBadge';document.body.appendChild(pBadge);
 const st3=document.createElement('style');st3.textContent=`
 #mm{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,25,20,.45);z-index:8}#mm.on{display:grid}
-#mm .card{background:#fffaf0;color:#1d2a22;border-radius:18px;padding:18px 20px;width:min(340px,calc(100vw - 28px));box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#mm .card{background:#fffaf0;color:#1d2a22;border-radius:18px;padding:18px 20px;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 20px);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #mm h3{margin:0 0 4px;font-size:20px}#mm p{margin:4px 0 10px;font-size:14px;color:#5a4b34}
 #mm button{width:100%;min-height:46px;border:0;border-radius:12px;font:800 15px system-ui;cursor:pointer;background:#1e5b45;color:#fff;margin-top:8px}
-#mm button.alt2{background:#e9b44c;color:#2a1d05}#mm button.alt{background:#e7dcc6;color:#1d2a22}
-#mm .join{display:flex;gap:8px;margin-top:8px}#mm .join input{flex:1;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid #d9ccb2;text-transform:lowercase}#mm .join button{width:auto;padding:0 16px;margin:0}
+#mm button:disabled{opacity:.45}
+#mm button.alt2{background:#e9b44c;color:#2a1d05}#mm button.alt{background:#e7dcc6;color:#1d2a22}#mm button.warn{background:#b8452f;color:#fff}
+#mm .join{display:flex;gap:8px;margin-top:8px}#mm .join input{flex:1;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid #d9ccb2;text-transform:uppercase}#mm .join button{width:auto;padding:0 16px;margin:0}
 #mm .row2{display:flex;gap:8px}#mmStatus{font-weight:700;color:#1e5b45!important;min-height:20px}
-#pBadge{position:fixed;right:12px;top:56px;background:rgba(20,52,40,.86);color:#f4efe4;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;display:none;z-index:3}#pBadge.on{display:block}`;document.head.appendChild(st3);
+#mmTeam{background:#efe5cf;border-radius:12px;padding:10px 12px!important;color:#1d2a22!important;line-height:1.5}
+#pBadge{position:fixed;right:12px;top:56px;background:rgba(20,52,40,.86);color:#f4efe4;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;display:none;z-index:3;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pBadge.on{display:block}`;document.head.appendChild(st3);
 const $=id=>document.getElementById(id);
-function mmUI(){const n=ROOM?ROOM.peers().length:0;$('mmOnline').textContent=ROOM?`Şu an bu oyunda ${Math.max(1,n)} kişi var.`:'Online bağlantı bu görünümde kullanılamıyor (sayfanın paylaşıldığı biri olarak açılmalı).';
-  ['mmQuick','mmCreate','mmJoin'].forEach(i=>$(i).disabled=!ROOM||!!net.nr);$('mmLeave').style.display=net.nr?'block':'none'}
+const nameOf=id=>id===myId?(look.name||'Sen'):String((net.online[id]&&net.online[id].pl&&net.online[id].pl.nm)||(net.team&&net.team.names&&net.team.names[id])||'Oyuncu').slice(0,14);
+function onlineIds(){const now=performance.now();const r=[myId];if(net.team)for(const id of net.team.members)if(id!==myId&&net.online[id]&&now-net.online[id].t<4500)r.push(id);return r}
+function mmUI(){
+  $('mmOnline').textContent=net.connected?'Sunucuya bağlısın ✓':'Sunucuya bağlanılıyor…';
+  const inTeam=!!net.code;$('mmFree').style.display=inTeam?'none':'block';$('mmLeave').style.display=inTeam?'block':'none';
+  ['mmQuick','mmCreate','mmJoin'].forEach(i=>$(i).disabled=!net.connected||net.seeking);
+  const t=$('mmTeam');if(inTeam&&net.team){const on=onlineIds();t.style.display='block';
+    t.innerHTML=`<b>Oda ${net.code.toUpperCase()}</b> · ${net.team.members.length}/${MAXP} kişi<br>`+net.team.members.map(id=>(on.includes(id)?'🟢 ':'⚪ ')+nameOf(id)+(id===net.hostId?' (ev sahibi)':'')).join('<br>')+
+    (net.team.members.length<MAXP?`<br><small>Kodu kuzenine söyle: <b>${net.code.toUpperCase()}</b></small>`:'')}else t.style.display='none'}
 function mmStatus(t){$('mmStatus').textContent=t}
-mmBtn.onclick=()=>{mmEl.classList.add('on');mmUI()};$('mmClose').onclick=()=>mmEl.classList.remove('on');
-$('mmCreate').onclick=()=>{const c=Math.random().toString(36).slice(2,6);enterRoom(c,'host');mmStatus('Oda kodun: '+c.toUpperCase()+' — arkadaşına söyle!')};
-$('mmJoin').onclick=()=>{const c=$('mmCode').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<3){mmStatus('Kodu kontrol et');return}enterRoom(c,'guest');mmStatus('Odaya bağlanılıyor…')};
-$('mmQuick').onclick=()=>{if(!ROOM)return;ROOM.presence({mm:'seek',nm:look.name||'Oyuncu'});mmStatus('Eşleşecek biri aranıyor…');net.seeking=true};
-$('mmLeave').onclick=()=>leaveRoom();
-// hızlı eşleşme: arayan iki kişi aynı kodu hesaplar
-function lobbyTick(){if(!ROOM||!net.seeking||net.nr)return;const seek=ROOM.peers().filter(p=>p.presence&&p.presence.mm==='seek').map(p=>p.peer).sort();
-  const me=ROOM.peers().find(p=>p.isMe&&p.sameTab);if(!me)return;const i=seek.indexOf(me.peer);if(i<0)return;const j=i%2===0?i+1:i-1;if(j>=seek.length)return;
-  const a=seek[Math.min(i,j)],b=seek[Math.max(i,j)];const code=('q'+(a+b).replace(/[^a-z0-9]/g,'').slice(0,10)).toLowerCase();
-  net.seeking=false;ROOM.presence({mm:null});enterRoom(code,i<j?'host':'guest');mmStatus('Eşleştin! Bağlanılıyor…')}
-setInterval(()=>{lobbyTick();if(mmEl.classList.contains('on'))mmUI()},800);
-async function enterRoom(code,role){if(!ROOM)return;try{const nr=await ROOM.join('cafe-'+code);net.nr=nr;net.code=code;net.role=role;mmUI();
-  nr.onPeers(onRoomPeers);pBadge.textContent=(role==='host'?'Ev sahibi':'Misafir')+' · Oda '+code.toUpperCase()+' · ortak bekleniyor';pBadge.classList.add('on');
-  if(role==='guest'){customers.slice().forEach(c=>scene.remove(c.o));customers.length=0;tickets.length=0;renderTickets()}
- }catch(e){mmStatus('Odaya girilemedi ('+(e&&e.code||'hata')+')')}}
-async function leaveRoom(){if(net.nr){try{await net.nr.leave()}catch(e){}}if(remote){scene.remove(remote.g);remote=null}
-  if(net.role==='guest'){gCust.forEach(v=>scene.remove(v.o));gCust.clear();customers.length=0;tickets.length=0;renderTickets()}
-  net.nr=null;net.role=null;net.partner=null;pBadge.classList.remove('on');mmStatus('Odadan ayrıldın');mmUI()}
-// ---------- ortak oyuncunun görüntüsü ----------
-let remote=null;
+function badge(){if(!net.code){pBadge.classList.remove('on');return}const on=onlineIds();
+  pBadge.textContent=(net.role==='host'?'Ev sahibi':'Misafir')+' · Oda '+net.code.toUpperCase()+' · '+(on.length>1?on.filter(i=>i!==myId).map(nameOf).join(', '):'ekip bekleniyor');pBadge.classList.add('on')}
+mmBtn.onclick=()=>{mmEl.classList.add('on');ensureConn();mmUI()};$('mmClose').onclick=()=>{mmEl.classList.remove('on');if(net.seeking){net.seeking=false;resub();mmStatus('')}};
+$('mmCreate').onclick=async()=>{await ensureConn();const c=Math.random().toString(36).slice(2,6).replace(/[^a-z0-9]/g,'x');enterTeam(c,'create');mmStatus('Oda kuruldu! Kodu kuzenlerine söyle: '+c.toUpperCase())};
+$('mmJoin').onclick=async()=>{const c=$('mmCode').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<3){mmStatus('Kodu kontrol et');return}await ensureConn();enterTeam(c,'join');mmStatus('Odaya bağlanılıyor…')};
+$('mmQuick').onclick=async()=>{await ensureConn();net.seeking=true;net.seekers={};net.matchWait=0;net.prop=null;net.acc=null;resub();mmStatus('Eşleşecek biri aranıyor… (en fazla 3 kişi)');mmUI()};
+let leaveArm=0;$('mmLeave').onclick=()=>{const b=$('mmLeave');if(performance.now()-leaveArm>6000){leaveArm=performance.now();b.textContent='Emin misin? Tekrar bas';b.classList.add('warn');setTimeout(()=>{if(leaveArm){b.textContent='Ekipten ayrıl';b.classList.remove('warn')}},6000);return}
+  leaveArm=0;b.textContent='Ekipten ayrıl';b.classList.remove('warn');leaveTeam()};
+// ---------- bağlantı ----------
+let mqttLib=null,connP=null;
+function ensureConn(){if(connP)return connP;connP=(async()=>{
+  if(!mqttLib)mqttLib=(await import('./lib/mqtt.esm.js')).default;
+  const cli=mqttLib.connect(BROKER,{clientId:'pk_'+myId+'_'+Math.random().toString(36).slice(2,6),clean:true,keepalive:25,reconnectPeriod:2500,connectTimeout:10000});
+  net.cli=cli;cli.on('connect',()=>{net.connected=true;forceResub();mmUI()});cli.on('close',()=>{net.connected=false;mmUI()});cli.on('error',e=>console.warn('mqtt',e&&e.message));
+  cli.on('message',onMsg);
+  await new Promise(r=>{if(net.connected)r();else{cli.once('connect',r);setTimeout(r,12000)}});return cli})();return connP}
+let subs=new Set();
+function resub(){if(!net.cli||!net.connected)return;const want=new Set();
+  if(net.seeking){want.add(NS+'lobby/seek');want.add(NS+'lobby/match/'+myId);want.add(NS+'lobby/prop/'+myId);want.add(NS+'lobby/acc/'+myId)}
+  if(net.code)want.add(NS+'r/'+net.code+'/#');
+  if(openSlot()){want.add(NS+'lobby/seek');want.add(NS+'lobby/acc/'+myId)}
+  for(const s of subs)if(!want.has(s))net.cli.unsubscribe(s);
+  for(const s of want)if(!subs.has(s))net.cli.subscribe(s,{qos:0});
+  subs=want}
+// bağlantı kopup geri gelince MQTT abonelikleri sıfırlanır (clean session) -> yeniden abone ol
+function forceResub(){subs=new Set();resub()}
+// hızlı eşleşmeyle kurulan ve yeri olan ekip, lobide yeni gelenleri alır (ev sahibi davet eder)
+function openSlot(){return !!(net.code&&net.role==='host'&&net.team&&net.team.quick&&net.team.members.length<MAXP)}
+function pub(sub,obj,retain=false){if(net.cli&&net.connected)net.cli.publish(NS+sub,obj==null?'':JSON.stringify(obj),{qos:retain?1:0,retain})}
+// ---------- ekip ----------
+function enterTeam(code,mode,members){
+  if(net.code&&net.code!==code)dropTeam(false,true);
+  net.code=code;net.teamSeen=false;net.joinT=performance.now();net.pendingJoin=mode==='join'||mode==='rejoin';
+  net.team={members:members||[myId],names:{[myId]:look.name||'Oyuncu'},formed:!!(members&&members.length>1)};
+  if(mode==='create')pubTeam(net.team);
+  LS.set('pkTeam',{code,members:net.team.members});
+  forceResub();mmUI();badge();
+  // retained ekip bilgisi gelmezse oda boş demektir -> odayı ben kurarım
+  if(net.pendingJoin)setTimeout(()=>{if(net.code===code&&!net.teamSeen){net.pendingJoin=false;pubTeam(net.team)}},2500)}
+function pubTeam(t){pub('r/'+net.code+'/team',{members:t.members,names:t.names||{},formed:!!t.formed,closed:!!t.closed,quick:!!t.quick},true)}
+function onTeam(m){if(!m||!Array.isArray(m.members)){return}net.teamSeen=true;
+  const mine=m.members.includes(myId);
+  if(m.closed){if(net.pendingJoin&&!mine){net.pendingJoin=false;net.team={members:[myId],names:{[myId]:look.name||'Oyuncu'},formed:false};pubTeam(net.team);return} // eski kapalı oda kodu -> yeniden kur
+    toast('Ekip dağıldı — arkadaşın kasten ayrıldı');mmStatus('Ekip dağıldı');dropTeam(false);return}
+  if(!mine){if(m.members.length>=MAXP){toast('Oda dolu (en fazla 3 kişi)');mmStatus('Oda dolu (en fazla 3 kişi)');dropTeam(false);return}
+    const mem=[...m.members,myId];const names={...(m.names||{}),[myId]:look.name||'Oyuncu'};net.team={members:mem,names,formed:mem.length>1||!!m.formed,quick:!!m.quick};pubTeam(net.team);return}
+  const was=net.team?net.team.members.length:0;net.pendingJoin=false;
+  net.team={members:m.members.slice(0,MAXP),names:m.names||{},formed:!!m.formed,quick:!!m.quick};
+  if(!m.names||m.names[myId]!==(look.name||'Oyuncu')){net.team.names={...net.team.names,[myId]:look.name||'Oyuncu'};pubTeam(net.team)}
+  LS.set('pkTeam',{code:net.code,members:net.team.members});
+  if(net.team.members.length>was&&was>0){toast('Ekibe biri katıldı! 🤝');mmStatus('')}
+  if(net.team.members.length>1)mmEl.classList.remove('on');
+  for(const id of Object.keys(remotes))if(!net.team.members.includes(id))removeRemote(id);
+  recomputeHost();mmUI();badge()}
+function leaveTeam(){if(!net.code)return;const t=net.team||{members:[myId]};const rest=t.members.filter(i=>i!==myId);
+  const closed=!!t.formed&&rest.length<2;
+  if(rest.length===0)pub('r/'+net.code+'/team',{members:[],names:{},formed:!!t.formed,closed:true},true);
+  else pubTeam({members:rest,names:t.names,formed:t.formed,closed});
+  toast('Ekipten ayrıldın');mmStatus('Ekipten ayrıldın. Artık serbestsin.');dropTeam(true)}
+function dropTeam(byMe,silent){
+  for(const id of Object.keys(remotes))removeRemote(id);
+  if(net.role==='guest')becomeSolo();
+  net.code=null;net.team=null;net.role=null;net.hostId=null;net.online={};net.pendingJoin=false;net.lastProc={};
+  LS.set('pkTeam',null);forceResub();badge();mmUI()}
+function becomeSolo(){gCust.forEach(v=>scene.remove(v.o));gCust.clear();customers.length=0;tickets.length=0;renderTickets();endEl.classList.remove('on');dayOn=false}
+// ev sahibi = şu an çevrimiçi olan en küçük kimlik (biri düşerse otomatik devralınır)
+// ev sahibi: kafeyi zaten çeviren kişi kalır; kimse yoksa çevrimiçi en küçük kimlik devralır
+function recomputeHost(){if(!net.code)return;const now=performance.now();const on=onlineIds();
+  let claims=on.filter(id=>id!==myId&&net.online[id]&&net.online[id].hs).map(id=>({id,s:net.online[id].hs}));
+  if(net.role==='host')claims.push({id:myId,s:net.hostSince});
+  let h;if(claims.length){claims.sort((a,b)=>a.s-b.s||(a.id<b.id?-1:1));h=claims[0].id}
+  else{if(now-net.joinT<2500&&on.length===1)return; // önce ekipte kim var görelim
+    h=on.sort()[0]}
+  const r=h===myId?'host':'guest';net.hostId=h;
+  if(r!==net.role){const prev=net.role;net.role=r;
+    if(r==='host')net.hostSince=Date.now();
+    if(r==='guest'){customers.slice().forEach(c=>scene.remove(c.o));customers.length=0;tickets.length=0;renderTickets();endEl.classList.remove('on')}
+    else if(prev==='guest'){gCust.forEach(v=>scene.remove(v.o));gCust.clear();customers.length=0;tickets.length=0;renderTickets();endEl.classList.remove('on');dayOn=false;
+      toast('Ev sahibi düştü — kafeyi sen devraldın')}
+    loadSave();}
+  badge()}
+// ---------- kalıcı dünya (gün + kasa) ----------
+function saveKey(){return 'pkSave_'+net.code}
+function loadSave(){if(net.role!=='host')return;const s=LS.get(saveKey(),null);if(s)adoptSave(s);if(net.remoteSave)adoptSave(net.remoteSave)}
+function adoptSave(s){if(!s||net.role!=='host'||dayOn)return;if((s.d|0)>day){day=s.d|0;bank=s.b|0;document.getElementById('gDay').textContent='Gün '+day}}
+function writeSave(){if(!net.code||net.role!=='host')return;const s={d:day,b:bank};LS.set(saveKey(),s);pub('r/'+net.code+'/save',s,true)}
+// ---------- mesajlar ----------
+function onMsg(topic,buf){const raw=buf.toString();if(!raw)return;let m;try{m=JSON.parse(raw)}catch(e){return}
+  const t=topic.slice(NS.length);
+  if(t==='lobby/seek'){if(m.id&&m.id!==myId)net.seekers[m.id]={t:performance.now(),nm:m.nm};return}
+  if(t==='lobby/prop/'+myId){const now=performance.now();if(net.seeking&&!net.prop&&m.from&&m.pid&&(!net.acc||now-net.acc.t>4000)){net.acc={from:m.from,pid:m.pid,t:now};pub('lobby/acc/'+m.from,{id:myId,pid:m.pid,nm:look.name||'Oyuncu'})}return}
+  if(t==='lobby/acc/'+myId){if(net.prop&&m.pid===net.prop.pid&&m.id&&!net.prop.acc.includes(m.id)&&net.prop.acc.length<MAXP-1){net.prop.acc.push(m.id);net.prop.nm[m.id]=m.nm||'Oyuncu'}return}
+  if(t==='lobby/match/'+myId){if(net.seeking&&net.acc&&m.pid===net.acc.pid&&m.code&&Array.isArray(m.members)&&m.members.includes(myId)){net.seeking=false;enterTeam(m.code,'match',m.members);mmStatus('Eşleştin! 🤝')}return}
+  if(!net.code)return;const pre='r/'+net.code+'/';if(!t.startsWith(pre))return;const sub=t.slice(pre.length);
+  if(sub==='team'){onTeam(m);return}
+  if(sub==='save'){net.remoteSave=m;adoptSave(m);return}
+  if(sub.startsWith('p/')){const id=sub.slice(2);if(id===myId||!net.team||!net.team.members.includes(id))return;const isNew=!net.online[id]||performance.now()-net.online[id].t>4500;
+    net.online[id]={t:performance.now(),pl:m.pl,hs:m.hs||0};applyRemote(id,m.pl);if(isNew){toast(nameOf(id)+' bağlandı 🤝');recomputeHost();mmUI()}return}
+  if(sub==='g'){if(net.role==='guest'&&m.host===net.hostId&&m.g)applyHostState(m.g);return}
+  if(sub==='req'){if(net.role==='host'&&m.from&&m.from!==myId&&typeof m.s==='number'&&m.s>(net.lastProc[m.from]||0)){net.lastProc[m.from]=m.s;hostHandle(m)}return}
+  if(sub==='ack/'+myId){if(m.s>net.lastAck){net.lastAck=m.s;if(m.ok&&m.a==='serve')setHand(null)}return}}
+// hızlı eşleşme: arayanlar arasında en küçük kimlik grubu kurar (2-3 kişi)
+setInterval(()=>{
+  if(net.seeking&&net.connected){if(!(net.acc&&performance.now()-net.acc.t<4000))pub('lobby/seek',{id:myId,nm:look.name||'Oyuncu'});
+    const now=performance.now();for(const k in net.seekers)if(now-net.seekers[k].t>3500)delete net.seekers[k];
+    const others=Object.keys(net.seekers).sort();
+    if(net.prop){if(now-net.prop.t>1600){const P=net.prop;net.prop=null;
+        if(P.acc.length){const members=[myId,...P.acc];const code=Math.random().toString(36).slice(2,7).replace(/[^a-z0-9]/g,'x');
+          const names={...P.nm,[myId]:look.name||'Oyuncu'};net.code=code;pubTeam({members,names,formed:true,quick:true});net.code=null;
+          P.acc.forEach(i=>pub('lobby/match/'+i,{code,members,pid:P.pid}));net.seeking=false;enterTeam(code,'match',members);mmStatus('Eşleştin! 🤝')}
+        else net.matchWait=0}}
+    else if(others.length&&myId<others[0]&&!(net.acc&&now-net.acc.t<4000)){if(!net.matchWait)net.matchWait=now;
+      if(others.length>=MAXP-1||now-net.matchWait>3000){const pid=Math.random().toString(36).slice(2,8);net.prop={pid,t:now,acc:[],nm:{}};
+        others.slice(0,MAXP-1).forEach(i=>pub('lobby/prop/'+i,{from:myId,pid}))}}
+    else net.matchWait=0}
+  if(openSlot()&&net.connected){const now=performance.now();for(const k in net.seekers)if(now-net.seekers[k].t>3500||net.team.members.includes(k))delete net.seekers[k];
+    if(net.prop&&net.prop.code){if(now-net.prop.t>1600){const P=net.prop;net.prop=null;if(P.acc.length&&net.code===P.code){const add=P.acc.slice(0,MAXP-net.team.members.length);
+        const members=[...net.team.members,...add];net.team={...net.team,members,names:{...net.team.names,...P.nm},formed:true};pubTeam(net.team);add.forEach(i=>pub('lobby/match/'+i,{code:net.code,members,pid:P.pid}))}}}
+    else{const sk=Object.keys(net.seekers).sort();if(sk.length){const pid=Math.random().toString(36).slice(2,8);net.prop={pid,t:now,acc:[],nm:{},code:net.code};sk.slice(0,MAXP-net.team.members.length).forEach(i=>pub('lobby/prop/'+i,{from:myId,pid}))}}}
+  else if(net.prop&&net.prop.code)net.prop=null;
+  if(net.code)resub();
+  if(net.code){const now=performance.now();for(const id of Object.keys(remotes))if(!net.online[id]||now-net.online[id].t>6000){removeRemote(id);toast(nameOf(id)+' çevrimdışı oldu')}recomputeHost()}
+  if(mmEl.classList.contains('on'))mmUI()},1000);
+// kayıtlı ekip varsa açılışta otomatik geri bağlan
+{const saved=LS.get('pkTeam',null);if(saved&&saved.code){ensureConn().then(()=>{if(!net.code){enterTeam(saved.code,'rejoin',saved.members);toast('Ekibine bağlanılıyor… ('+saved.code.toUpperCase()+')')}})}}
+// ---------- diğer oyuncuların görüntüsü ----------
+const remotes={};
 function makeRemote(c){const g=new THREE.Group();const n=CHARS[c]||CHARS[0];const o=cloneSk(M[n]);o.scale.setScalar(1.45);g.add(o);
   const mx=new THREE.AnimationMixer(o.children[0]);const a=k=>mx.clipAction(ANIM[n].find(x=>x.name===k));const acts={idle:a('idle'),walk:a('walk'),run:a('sprint')};acts.idle.play();
   const cv=document.createElement('canvas');cv.width=512;cv.height=128;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(1.2,0.3,1);sp.position.y=1.5;sp.renderOrder=9;g.add(sp);scene.add(g);
-  return {g,o,mx,acts,cur:acts.idle,c,cv,tx,nm:'',hand:null,handObj:null,tx0:new THREE.Vector3()}}
+  return {g,o,mx,acts,cur:acts.idle,c,cv,tx,nm:'',hand:null,handObj:null,tx0:new THREE.Vector3(),fresh:true}}
 function remoteTag(r,nm){if(r.nm===nm)return;r.nm=nm;const g=r.cv.getContext('2d');g.clearRect(0,0,512,128);g.font='bold 60px system-ui,sans-serif';const w=Math.min(500,g.measureText(nm).width+60);
   g.fillStyle='rgba(201,140,30,.92)';g.beginPath();g.roundRect((512-w)/2,14,w,100,50);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(nm,256,66);r.tx.needsUpdate=true}
-function applyRemote(pl){if(!pl)return;if(!remote||remote.c!==pl.c){if(remote)scene.remove(remote.g);remote=makeRemote(pl.c|0)}
-  remote.tx0.set(+pl.x||0,+pl.y||0,+pl.z||0);remote.ry=+pl.ry||0;remote.anim=pl.a;remoteTag(remote,String(pl.nm||'Ortak').slice(0,14));
-  const hm=typeof pl.h==='string'?pl.h:null;if(hm!==remote.hand){if(remote.handObj){remote.g.remove(remote.handObj);remote.handObj=null}remote.hand=hm;if(hm&&M[hm]){remote.handObj=M[hm].clone(true);remote.handObj.scale.setScalar(0.55);remote.handObj.position.set(0,0.62,0.34);remote.g.add(remote.handObj)}}}
-function updRemote(dt){if(!remote)return;remote.g.position.lerp(remote.tx0,Math.min(1,dt*10));let d=remote.ry-remote.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));remote.g.rotation.y+=d*Math.min(1,dt*10);
-  const want=remote.acts[remote.anim]||remote.acts.idle;if(want!==remote.cur){want.reset().fadeIn(.18).play();remote.cur.fadeOut(.18);remote.cur=want}remote.mx.update(dt)}
-// ---------- oda mesajları ----------
-function onRoomPeers(ch){const others=ch.peers.filter(p=>!p.isMe);const o=others[0];
-  if(!o){if(net.partner){toast('Ortağın ayrıldı');net.partner=null}if(remote){scene.remove(remote.g);remote=null}pBadge.textContent=(net.role==='host'?'Ev sahibi':'Misafir')+' · Oda '+net.code.toUpperCase()+' · ortak bekleniyor';return}
-  const pr=o.presence||{};if(!net.partner){net.partner=o.peer;toast('Ortağın bağlandı! 🤝');mmEl.classList.remove('on')}
-  pBadge.textContent=(net.role==='host'?'Ev sahibi':'Misafir')+' · Oda '+net.code.toUpperCase()+' · Ortak: '+String((pr.pl&&pr.pl.nm)||'Oyuncu').slice(0,14);
-  applyRemote(pr.pl);
-  if(net.role==='host'&&pr.req&&typeof pr.req.s==='number'&&pr.req.s>net.lastProc){net.lastProc=pr.req.s;hostHandle(pr.req)}
-  if(net.role==='guest'){if(pr.role==='guest'&&pr.g==null){/* iki misafir */}
-    if(pr.g)applyHostState(pr.g);
-    if(pr.ack&&pr.ack.s>net.lastAck){net.lastAck=pr.ack.s;if(pr.ack.ok&&pr.ack.a==='serve')setHand(null)}}}
+function removeRemote(id){const r=remotes[id];if(r){scene.remove(r.g);delete remotes[id]}}
+function applyRemote(id,pl){if(!pl)return;let r=remotes[id];if(!r||r.c!==(pl.c|0)){if(r)scene.remove(r.g);r=remotes[id]=makeRemote(pl.c|0)}
+  r.tx0.set(+pl.x||0,+pl.y||0,+pl.z||0);if(r.fresh){r.g.position.copy(r.tx0);r.fresh=false}r.ry=+pl.ry||0;r.anim=pl.a;remoteTag(r,String(pl.nm||'Ortak').slice(0,14));
+  const hm=typeof pl.h==='string'?pl.h:null;if(hm!==r.hand){if(r.handObj){r.g.remove(r.handObj);r.handObj=null}r.hand=hm;if(hm&&M[hm]){r.handObj=M[hm].clone(true);r.handObj.scale.setScalar(0.55);r.handObj.position.set(0,0.62,0.34);r.g.add(r.handObj)}}}
+function updRemote(dt){for(const r of Object.values(remotes)){r.g.position.lerp(r.tx0,Math.min(1,dt*10));let d=r.ry-r.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));r.g.rotation.y+=d*Math.min(1,dt*10);
+  const want=r.acts[r.anim]||r.acts.idle;if(want!==r.cur){want.reset().fadeIn(.18).play();r.cur.fadeOut(.18);r.cur=want}r.mx.update(dt)}}
 // host: misafirin kasadaki isteği
 function hostHandle(req){let ok=false;
   if(req.a==='take'){ok=takeOrder()}
   else if(req.a==='serve'&&req.h){const h=req.h;if(h&&(h.type==='cup'&&Array.isArray(h.steps)||h.type==='pastry'))ok=serveHand(h)}
-  net.ackOut={s:req.s,ok,a:req.a}}
+  pub('r/'+net.code+'/ack/'+req.from,{s:req.s,ok,a:req.a})}
 function hostMsg(t){net.msgSeq++;net.msg={s:net.msgSeq,t:String(t).slice(0,140)}}
 // misafir: host durumunu uygula
 const gCust=new Map();
-function applyHostState(g){net.state=g;
+function applyHostState(g){
   if(g.msg&&g.msg.s>net.lastMsg){net.lastMsg=g.msg.s;toast(g.msg.t)}
-  day=g.d|0;dayT=+g.t||0;money=g.m|0;served=g.sv|0;dayOn=!!g.on;
+  day=g.d|0;dayT=+g.t||0;money=g.m|0;served=g.sv|0;dayOn=!!g.on;bank=g.b|0;
   const seen=new Set();
   for(const k of (g.cu||[])){seen.add(k.i);let v=gCust.get(k.i);
     if(!v){const n=CHARS[k.c|0]||CHARS[0];const o=cloneSk(M[n]);o.scale.setScalar(1.45);scene.add(o);const mx=new THREE.AnimationMixer(o.children[0]);const a=q=>mx.clipAction(ANIM[n].find(x=>x.name===q));
@@ -782,22 +896,20 @@ function applyHostState(g){net.state=g;
   for(const [id,v] of gCust)if(!seen.has(id)){scene.remove(v.o);gCust.delete(id)}
   customers.length=0;for(const v of gCust.values())customers.push(v);
   tickets.length=0;for(const id of (g.tk||[])){const v=gCust.get(id);if(v)tickets.push({c:v})}renderTickets();
-  if(g.end&&!endEl.classList.contains('on')){endEl.innerHTML=`<div class="card"><h2>Gün ${day} bitti</h2><div class="r"><span>Servis edilen</span><b>${served}</b></div><div class="r"><span>Toplam kazanç</span><b>${money} ₺</b></div><div class="new">Ev sahibi yeni günü başlatınca devam edeceksiniz.</div></div>`;endEl.classList.add('on')}
+  if(g.end&&!endEl.classList.contains('on')){endEl.innerHTML=`<div class="card"><h2>Gün ${day} bitti</h2><div class="r"><span>Servis edilen</span><b>${served}</b></div><div class="r"><span>Bugünkü kazanç</span><b>${money} ₺</b></div><div class="r"><span>Kasa</span><b>${bank} ₺</b></div><div class="new">Ev sahibi yeni günü başlatınca devam edeceksiniz.</div></div>`;endEl.classList.add('on')}
   if(!g.end&&endEl.classList.contains('on'))endEl.classList.remove('on')}
 function updGuestCust(dt){for(const v of gCust.values()){const d=v.o.position.distanceTo(v.tgt);v.o.position.lerp(v.tgt,Math.min(1,dt*8));
   let r=v.ry-v.o.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));v.o.rotation.y+=r*Math.min(1,dt*10);
   const mv=d>0.05;if(mv&&!v.walkOn){v.walk.reset().play();v.idle.stop();v.walkOn=true}else if(!mv&&v.walkOn){v.idle.reset().play();v.walk.stop();v.walkOn=false}v.mx.update(dt)}}
-function guestReq(a,h){net.seq++;net.nr&&net.nr.presence({req:{s:net.seq,a,h:h||null}})}
+function guestReq(a,h){net.seq++;pub('r/'+net.code+'/req',{from:myId,s:net.seq,a,h:h||null})}
 function netFrame(dt){updRemote(dt);if(net.role==='guest')updGuestCust(dt);
-  if(!net.nr)return;net.sendT-=dt;if(net.sendT>0)return;net.sendT=0.07;
-  const hm=handModel();const pl={x:+player.position.x.toFixed(2),y:+player.position.y.toFixed(2),z:+player.position.z.toFixed(2),ry:+player.rotation.y.toFixed(2),a:cur===act.run?'run':cur===act.walk?'walk':'idle',c:look.c,nm:look.name||'Oyuncu',h:hm?hm[0]:null};
-  const patch={pl,role:net.role};
-  if(net.role==='host'){net.gT=(net.gT||0)-0.07;if(net.gT<=0){net.gT=0.2;
-    patch.g={d:day,t:Math.round(dayT),m:money,sv:served,on:dayOn,end:endEl.classList.contains('on'),msg:net.msg,
+  if(!net.code||!net.connected)return;net.sendT-=dt;if(net.sendT>0)return;net.sendT=0.1;
+  const hm=handModel();
+  pub('r/'+net.code+'/p/'+myId,{hs:net.role==='host'?net.hostSince:0,pl:{x:+player.position.x.toFixed(2),y:+player.position.y.toFixed(2),z:+player.position.z.toFixed(2),ry:+player.rotation.y.toFixed(2),a:cur===act.run?'run':cur===act.walk?'walk':'idle',c:look.c,nm:look.name||'Oyuncu',h:hm?hm[0]:null}});
+  if(net.role==='host'&&onlineIds().length>1){net.gT-=0.1;if(net.gT<=0){net.gT=0.2;
+    pub('r/'+net.code+'/g',{host:myId,g:{d:day,t:Math.round(dayT),m:money,sv:served,on:dayOn,b:bank,end:endEl.classList.contains('on'),msg:net.msg,
       cu:customers.map(c=>({i:c.id,c:c.ci,x:+c.o.position.x.toFixed(2),y:+c.o.position.y.toFixed(2),z:+c.o.position.z.toFixed(2),r:+c.o.rotation.y.toFixed(2),s:c.state,o:c.order,n:c.name,p:+(c.pat/c.patMax).toFixed(2),sl:c.slot,mv:!!c.path.length})),
-      tk:tickets.map(t=>t.c.id)}}
-    if(net.ackOut)patch.ack=net.ackOut}
-  net.nr.presence(patch).catch(()=>{})}
+      tk:tickets.map(t=>t.c.id)}})}}}
 
 // ================= döngü =================
 const where=document.getElementById('where');let lastW='';
