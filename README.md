@@ -1,4 +1,6 @@
-# Kafe Oyunu (cafee-clobal)
+# Paris Kafe
+
+![Paris Kafe](logo.svg)
 
 Paris sokağında müstakil bir kafe: 2 kişilik co-op kahve oyunu (Three.js, tarayıcıda çalışır).
 

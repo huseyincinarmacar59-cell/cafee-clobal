@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kafe Sokak Deneme</title>
+<title>Paris Kafe</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
 /*
 VOICE: sade, oyun içi, az yazı
@@ -17,7 +18,7 @@ LAYOUT: tam ekran tuval, sol üstte küçük bilgi, sağ üstte konum, telefonda
 html,body{margin:0;height:100%;overflow:hidden;background:#cfe0ec;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
 canvas{display:block}
 #hud{position:fixed;left:12px;top:12px;max-width:min(320px,calc(100vw - 24px));background:rgba(20,52,40,.86);color:#f4efe4;border-radius:14px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
-#hud b{font-size:16px}
+#hud b{font-size:16px}.brand{display:flex;align-items:center;gap:8px}.brand img{flex:none}
 #hud p{margin:4px 0 0;font-size:13px;opacity:.85}
 #hud .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #hud button{font:inherit;font-size:13px;border:0;border-radius:9px;padding:8px 12px;background:#f4efe4;color:#143428;cursor:pointer;min-height:38px}
@@ -50,12 +51,12 @@ body.cust #joy,body.cust #run{display:none!important}
 </style>
 </head>
 <body>
-<div id="load"><div>Paris yükleniyor…<div id="bar"><i></i></div></div></div>
-<div id="hud"><b>Paris · Rue du Café</b>
+<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div></div></div>
+<div id="hud"><b class="brand"><img src="logo.svg" alt="" width="34" height="34">Paris Kafe</b>
 <p class="pc">WASD: yürü · Shift: koş · E: al/ver · Q: bırak · Fare: kamera</p>
 <p class="mob">Sol daire: yürü · AL/VER: etkileşim · Sağı sürükle: kamera</p>
 <div class="row"><button id="tpIn">Kafenin içi</button><button id="tpOut">Sokak</button><button id="custBtn">Karakter</button></div></div>
-<div id="cust" role="dialog" aria-label="Karakter oluştur"><h2>Karakterini oluştur</h2>
+<div id="cust" role="dialog" aria-label="Karakter oluştur"><h2 class="brand"><img src="logo.svg" alt="" width="34" height="34">Karakterini oluştur</h2>
 <div class="lab">Karakter</div><div class="pick"><button class="arr" id="cPrev" aria-label="Önceki">‹</button><span id="cName">1 / 12</span><button class="arr" id="cNext" aria-label="Sonraki">›</button></div>
 <div class="lab">Aksesuar</div><div class="chips" id="cAcc"></div>
 <div class="lab">İsmin (başının üstünde görünür)</div><input id="cNick" maxlength="14" placeholder="Örn. Hüseyin" autocomplete="off">
