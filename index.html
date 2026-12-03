@@ -104,7 +104,7 @@ const LIST={
  'city-commercial':'detail-overhang-wide detail-awning-wide detail-parasol-a',
  'modular-buildings':'building-window-balcony building-windows building-window-wide building-block roof-flat-top detail-ac-a roof-slanted roof-slanted-window roof-slanted-flat building-windows-sills building-window-large-middle building-door-window building-window-awnings building-window-door-window roof-flat-awning-a',
  'mini-market':'wall-window wall-door-rotate wall cash-register display-bread column freezer',
- 'furniture':'floorFull wall paneling kitchenBar kitchenBarEnd kitchenCabinet kitchenCabinetUpper kitchenCoffeeMachine kitchenBlender kitchenFridge kitchenStoveElectric kitchenSink trashcan loungeChair loungeSofa chairModernCushion tableRound tableCoffee rugRound lampSquareCeiling lampRoundFloor stoolBarSquare bookcaseOpen pottedPlant plantSmall1 table benchCushion stoolBar loungeDesignChair lampWall books rugRectangle plantSmall2 plantSmall3 chairRounded bookcaseOpenLow',
+ 'furniture':'floorFull wall paneling kitchenBar kitchenBarEnd kitchenCabinet kitchenCabinetUpper kitchenCoffeeMachine kitchenBlender kitchenFridge kitchenStoveElectric kitchenSink trashcan loungeChair loungeSofa chairModernCushion tableRound tableCoffee rugRound lampSquareCeiling lampRoundFloor stoolBarSquare bookcaseOpen pottedPlant plantSmall1 table benchCushion stoolBar loungeDesignChair lampWall books rugRectangle plantSmall2 plantSmall3 chairRounded bookcaseOpenLow kitchenStove cardboardBoxClosed cardboardBoxOpen bookcaseClosedDoors coatRackStanding hoodModern',
  'food':'cup-coffee croissant muffin frappe cup-saucer pepper-mill pot carton shaker-salt mug',
  'car':'sedan taxi suv hatchback-sports van',
  'city-roads':'road-straight tile-high light-curved',
@@ -230,7 +230,19 @@ for(let i=0;i<sideN;i++){put('wall',bS2,X0+0.15,IN+SH,FRONT-SP/2-i*SP,90);put('w
 // tabela: oyuncular adını koyacak
 const signLeaf=(g,cv)=>{g.fillStyle='#1e7a46';g.beginPath();g.moveTo(cv.width*0.3,0);g.lineTo(cv.width,0);g.lineTo(cv.width,cv.height);g.lineTo(cv.width*0.24,cv.height);g.fill();
   g.font='bold 110px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('☕',cv.width*0.12,cv.height/2+6)};
-label('KAFE ADI',BW,0.92,'#ffffff','#ffffff','bold 92px system-ui,sans-serif',0,IN+SH+0.48,FRONT+0.03,0,(g,cv)=>{signLeaf(g,cv);g.translate(cv.width*0.12,0)});
+// dükkân adı tabelası (oyuncular adını koyar, yeniden çizilir)
+let shopName='';try{shopName=String(localStorage.getItem('pkShopName')||'').slice(0,18)}catch(e){}
+const signCv=document.createElement('canvas');signCv.width=1024;signCv.height=Math.round(1024*0.92/BW);const signTx=new THREE.CanvasTexture(signCv);signTx.colorSpace=THREE.SRGBColorSpace;signTx.anisotropy=4;
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(BW,0.92),new THREE.MeshStandardMaterial({map:signTx,roughness:.7}));m.position.set(0,IN+SH+0.48,FRONT+0.03);scene.add(m)}
+const midCv=document.createElement('canvas');midCv.width=1024;midCv.height=Math.round(1024*1.45/2.15);const midTx=new THREE.CanvasTexture(midCv);midTx.colorSpace=THREE.SRGBColorSpace;
+function fitFont(g,txt,max,w,fam){let f=max;g.font=`bold ${f}px ${fam}`;while(g.measureText(txt).width>w&&f>24){f-=4;g.font=`bold ${f}px ${fam}`}}
+function drawShopName(){const nm=shopName||'İSİMSİZ KAFE';
+  {const g=signCv.getContext('2d'),W=signCv.width,H=signCv.height;g.fillStyle='#ffffff';g.fillRect(0,0,W,H);signLeaf(g,signCv);
+   g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';fitFont(g,nm.toLocaleUpperCase('tr'),92,W*0.68,'system-ui,sans-serif');g.fillText(nm.toLocaleUpperCase('tr'),W*0.62,H/2+4);signTx.needsUpdate=true}
+  {const g=midCv.getContext('2d'),W=midCv.width,H=midCv.height;g.fillStyle='#14181a';g.fillRect(0,0,W,H);g.strokeStyle='#c9a54a';g.lineWidth=12;g.strokeRect(10,10,W-20,H-20);g.strokeStyle='rgba(201,165,74,.35)';g.lineWidth=3;g.strokeRect(30,30,W-60,H-60);
+   g.fillStyle='#e9b44c';g.textAlign='center';g.textBaseline='middle';fitFont(g,nm.toLocaleUpperCase('tr'),74,W-120,'Georgia,serif');g.fillText(nm.toLocaleUpperCase('tr'),W/2,H*0.24);
+   g.font='bold 90px Georgia,serif';g.fillText('☕',W/2,H*0.52);g.font='bold 60px Georgia,serif';g.fillText('Türk Kahvesi · 55₺',W/2,H*0.8);midTx.needsUpdate=true}
+  const b=document.querySelector('#hud .brand');if(b)b.lastChild.textContent=shopName||'Paris Kafe';document.title=shopName||'Paris Kafe'}
 const aw=SZ('detail-overhang-wide');
 put('detail-overhang-wide',[PW*3/aw.x,0.9/aw.y,1.2/aw.z],X0+PW*1.5,IN+SH-0.95,FRONT+0.55,0,0x4f8fe0);
 put('detail-overhang-wide',[PW*2/aw.x,0.9/aw.y,1.2/aw.z],X0+PW*5,IN+SH-0.95,FRONT+0.55,0,0x4f8fe0);
@@ -267,7 +279,8 @@ const board=(g,cv)=>{g.strokeStyle='#d8cbb0';g.lineWidth=10;g.strokeRect(14,14,c
 // menü panoları: kasanın tam üstünde, siyah tahta + altın çerçeve (Starbucks tarzı üçlü pano)
 const mboard=(g,cv)=>{g.fillStyle='#14181a';g.fillRect(0,0,cv.width,cv.height);g.strokeStyle='#c9a54a';g.lineWidth=12;g.strokeRect(10,10,cv.width-20,cv.height-20);g.strokeStyle='rgba(201,165,74,.35)';g.lineWidth=3;g.strokeRect(30,30,cv.width-60,cv.height-60)};
 label('KAHVELER\nFiltre Kahve ........ 60₺\nAmericano ......... 75₺\nLatte ................. 85₺\nCappuccino ........ 85₺',2.15,1.45,'#14181a','#f1e6cf','bold 54px Georgia,serif',-3.55,IN+2.35,ZB+0.42,0,mboard);
-label('PARIS KAFE\n☕\nTürk Kahvesi · 55₺',2.15,1.45,'#14181a','#e9b44c','bold 70px Georgia,serif',-1.3,IN+2.35,ZB+0.42,0,mboard);
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.45),new THREE.MeshStandardMaterial({map:midTx,roughness:.7}));m.position.set(-1.3,IN+2.35,ZB+0.42);scene.add(m)}
+drawShopName();
 label('SOĞUKLAR\nIce Latte ............ 95₺\nFrappe .............. 110₺\nTATLILAR\nKruvasan 50₺ · Muffin 45₺',2.15,1.45,'#14181a','#f1e6cf','bold 50px Georgia,serif',0.95,IN+2.35,ZB+0.42,0,mboard);
 // sipariş durumu panosu (teslim noktasının yanında, canlı güncellenir)
 const stCv=document.createElement('canvas');stCv.width=768;stCv.height=512;const stTx=new THREE.CanvasTexture(stCv);stTx.colorSpace=THREE.SRGBColorSpace;
@@ -280,9 +293,12 @@ function drawStatus(prep,ready){const g=stCv.getContext('2d');g.fillStyle='#1014
 drawStatus([],[]);
 label('HAZIR ✓',1.0,0.32,'#1e5b45','#f4ecd8','bold 80px system-ui,sans-serif',-5.7,TOP+0.55,CZ+0.47,0);
 label('PERSONEL',1.4,0.35,'#1e5b45','#f4ecd8','bold 70px system-ui,sans-serif',X0+4.5*PW,IN+SH-0.25,ZB+0.37,0);
-function sprite(txt,bg,w=1.3){const cv=document.createElement('canvas');cv.width=320;cv.height=96;const g=cv.getContext('2d');
-  g.fillStyle=bg;g.beginPath();g.roundRect(4,8,312,80,40);g.fill();g.fillStyle='#fff';g.font='bold 40px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,160,50);
-  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(w,w*0.3,1);sp.renderOrder=8;return sp}
+function sprite(txt,bg,w=1.3){const cv=document.createElement('canvas');cv.width=320;cv.height=96;
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(w,w*0.3,1);sp.renderOrder=8;
+  sp.userData.cv=cv;sp.userData.tx=tx;setSprite(sp,txt,bg);return sp}
+function setSprite(sp,txt,bg){const k=txt+'|'+bg;if(sp.userData.k===k)return;sp.userData.k=k;const cv=sp.userData.cv,g=cv.getContext('2d');g.clearRect(0,0,320,96);
+  g.fillStyle=bg;g.beginPath();g.roundRect(4,8,312,80,40);g.fill();g.fillStyle='#fff';g.font='bold 40px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  let f=40;while(g.measureText(txt).width>290&&f>22){f-=2;g.font=`bold ${f}px system-ui,sans-serif`}g.fillText(txt,160,50);sp.userData.tx.needsUpdate=true}
 // ---------- ARKA ODA: hazırlık mutfağı ----------
 const BRD=7.0, BR=ZB-BRD;                 // arka odanın arka duvarı
 const BDX=X0+4.5*PW;                      // arka kapının x'i
@@ -304,37 +320,53 @@ const BDX=X0+4.5*PW;                      // arka kapının x'i
 }
 for(const [x,z] of [[-3,ZB-3.5],[3,ZB-3.5]]){const l=new THREE.PointLight(0xfff4e0,6,10,2);l.position.set(x,IN+SH-0.5,z);scene.add(l)}
 [[-3.5,ZB-3.5],[0,ZB-3.5],[3.5,ZB-3.5]].forEach(([x,z])=>put('lampSquareCeiling',FS,x,IN+SH-SZ('lampSquareCeiling').y*FS,z,0,0xffffff));
-// tezgâhlar (arka duvar boyunca + sol duvar)
+// ===== ARKA ODA (kafe tasarım rehberlerine göre bölgeler) =====
+// arka duvar: TEK YÖNLÜ hazırlık hattı (bardak → öğüt → espresso → … → latte art), geri yürümek yok
+// sol duvar: ocak + soğuk köşe · sağ duvar: fırın, bulaşık, depo · kapı yanı: personel köşesi
 const BZ=BR+0.85;                          // arka tezgâh hattı
-for(let x=-6.0;x<=3.6;x+=1.01)put('kitchenCabinet',FS,x,IN,BZ,0);
+for(let x=-6.0;x<=2.2;x+=1.01)put('kitchenCabinet',FS,x,IN,BZ,0);
 const KT=IN+SZ('kitchenCabinet').y*FS;     // tezgâh üstü
-for(const z of [ZB-1.6,ZB-2.6])put('kitchenCabinet',FS,X0+1.0,IN,z,90);
-// tarif panosu (arka duvar, tezgâh üstü)
-label('TARİFLER\nAmericano: Bardak · Öğüt · Espresso · Sıcak su\nFiltre: Bardak · Öğüt · Filtre\nLatte: Bardak · Öğüt · Espresso · Süt köpürt · Latte art\nCappuccino: Bardak · Öğüt · Espresso · Süt köpürt · Kakao\nTürk Kahvesi: Bardak · Cezve\nIce Latte: Bardak · Buz · Öğüt · Espresso · Soğuk süt\nFrappe: Bardak · Buz · Soğuk süt · Blender',
-  6.4,2.0,'#1d2420','#efe6d3','bold 34px system-ui,sans-serif',-1.4,IN+2.35,BR+0.4,0,board);
-// istasyon ekipmanı (hepsi hazır modeller)
+put('kitchenCabinet',FS,X0+1.0,IN,ZB-2.3,90);  // blender tezgâhı
+put('hoodModern',FS,X0+0.7,IN+2.35,ZB-1.25,90);
+// tarif panosu (arka duvar, hattın üstünde)
+label('TARİFLER  (soldan sağa sırayla)\nAmericano: Bardak · Öğüt · Espresso · Sıcak su   |   Filtre: Bardak · Öğüt · Filtre\nLatte: Bardak · Öğüt · Espresso · Süt · Latte art   |   Cappuccino: … · Süt · Kakao\nTürk Kahvesi: Bardak · Cezve (ocak)   |   Ice Latte: Bardak · Buz · Öğüt · Espresso · Soğuk süt\nFrappe: Bardak · Buz · Soğuk süt · Blender   |   Tatlı: Vitrin · Fırın',
+  7.6,1.6,'#1d2420','#efe6d3','bold 28px system-ui,sans-serif',-1.6,IN+2.45,BR+0.4,0,board);
 const BSTN=[
- {id:'bardak',name:'Bardak',x:-5.95,z:BZ,m:[['mug',0.7,0,0],['mug',0.7,0.18,0.05],['cup-coffee',0.6,-0.18,0]]},
- {id:'ogut',name:'Değirmen',x:-4.75,z:BZ,m:[['pepper-mill',1.6,0,0]]},
- {id:'espresso',name:'Espresso',x:-3.5,z:BZ,m:[['kitchenCoffeeMachine',FS,0,0]],t:2.8},
- {id:'filtre',name:'Filtre',x:-2.25,z:BZ,m:[['kitchenCoffeeMachine',FS,0,0]],t:2.6,tint:0x777777},
- {id:'su',name:'Sıcak su',x:-1.0,z:BZ,m:[['pot',0.9,0,0]],t:1.4},
- {id:'sut',name:'Süt köpürt',x:0.25,z:BZ,m:[['carton',1.0,-0.15,0],['mug',0.6,0.15,0]],mini:'timing'},
- {id:'kakao',name:'Kakao',x:1.5,z:BZ,m:[['shaker-salt',1.4,0,0]],t:0.8},
- {id:'art',name:'Latte art',x:2.75,z:BZ,m:[['cup-saucer',0.8,0,0]],mini:'art'},
- {id:'cop',name:'Çöp',x:4.6,z:BZ-0.1,floor:true,m:[['trashcan',FS,0,0]]},
- {id:'cezve',name:'Cezve',x:X0+1.0,z:ZB-1.6,side:true,m:[['pot',0.6,0,0]],mini:'timing'},
- {id:'blender',name:'Blender',x:X0+1.0,z:ZB-2.6,side:true,m:[['kitchenBlender',FS,0,0]],t:3.0},
- {id:'buz',name:'Buz',x:X1-0.95,z:ZB-2.2,side:true,right:true,floor:true,m:[['freezer',1.4,0,0]],t:0.8},
- {id:'sogutsut',name:'Soğuk süt',x:X1-0.95,z:ZB-3.6,side:true,right:true,floor:true,m:[['kitchenFridge',FS,0,0]],t:0.8},
+ // hazırlık hattı (arka duvar)
+ {id:'bardak',name:'Temiz fincan',x:-5.75,z:BZ,m:[['mug',0.7,0,0],['mug',0.7,0.18,0.05],['cup-coffee',0.6,-0.18,0]]},
+ {id:'ogut',name:'Değirmen',x:-4.7,z:BZ,m:[['pepper-mill',1.6,0,0]]},
+ {id:'espresso',name:'Espresso',x:-3.65,z:BZ,m:[['kitchenCoffeeMachine',FS,0,0]],t:2.8},
+ {id:'filtre',name:'Filtre',x:-2.6,z:BZ,m:[['kitchenCoffeeMachine',FS,0,0]],t:2.6,tint:0x777777},
+ {id:'su',name:'Sıcak su',x:-1.55,z:BZ,m:[['pot',0.9,0,0]],t:1.4},
+ {id:'sut',name:'Süt köpürt',x:-0.5,z:BZ,m:[['carton',1.0,-0.15,0],['mug',0.6,0.15,0]],mini:'timing'},
+ {id:'kakao',name:'Kakao',x:0.55,z:BZ,m:[['shaker-salt',1.4,0,0]],t:0.8},
+ {id:'art',name:'Latte art',x:1.6,z:BZ,m:[['cup-saucer',0.8,0,0]],mini:'art'},
+ {id:'cop',name:'Çöp',x:3.0,z:BZ-0.1,floor:true,m:[['trashcan',FS,0,0]]},
+ // sol duvar: ocak + soğuk köşe
+ {id:'cezve',name:'Cezve (ocak)',x:X0+1.0,z:ZB-1.25,side:true,floor:true,m:[['kitchenStoveElectric',FS,0,0]],mini:'timing'},
+ {id:'blender',name:'Blender',x:X0+1.0,z:ZB-2.3,side:true,m:[['kitchenBlender',FS,0,0]],t:3.0},
+ {id:'buz',name:'Buz makinesi',x:X0+0.95,z:ZB-3.3,side:true,floor:true,m:[['freezer',1.4,0,0]],t:0.8},
+ {id:'sogutsut',name:'Soğuk süt',x:X0+0.95,z:ZB-4.35,side:true,floor:true,m:[['kitchenFridge',FS,0,0]],t:0.8},
+ // sağ duvar: fırın, bulaşık, depo
+ {id:'firin',name:'Fırın',x:X1-0.95,z:ZB-1.5,side:true,right:true,floor:true,m:[['kitchenStove',FS,0,0]],t:2.5},
+ {id:'bulasik',name:'Bulaşık',x:X1-0.95,z:ZB-2.6,side:true,right:true,floor:true,m:[['kitchenSink',FS,0,0]],t:2.2},
+ {id:'depo_cek',name:'Depo: Çekirdek',x:X1-0.9,z:ZB-3.7,side:true,right:true,floor:true,m:[['bookcaseOpen',FS,0,0]]},
+ {id:'depo_sut',name:'Depo: Süt',x:X1-0.9,z:ZB-4.75,side:true,right:true,floor:true,m:[['bookcaseOpen',FS,0,0]]},
 ];
 for(const s of BSTN){const y=s.floor?IN:KT;const ry=s.side?(s.right?-90:90):0,sg=s.right?-1:1;
   for(const [n,sc,dx,dz] of s.m){const o=put(n,sc,s.x+(s.side?dz*sg:dx),y,s.z+(s.side?dx*sg:dz),ry,s.tint);}
   // kullanım noktası: oyuncunun duracağı yer
   s.ux=s.side?s.x+(s.right?-1.1:1.1):s.x;s.uz=s.side?s.z:s.z+1.05;
-  const sp=sprite(s.name,'rgba(30,91,69,.9)',0.7);s.sp=sp;sp.position.set(s.x,(s.floor?IN+SZ(s.m[0][0]).y*s.m[0][1]:KT+0.5)+0.45,s.z);scene.add(sp)}
-put('kitchenSink',FS,3.6,IN,BZ,0);
-box(X0,4.1,BR,BZ+0.55);box(4.25,4.95,BR,BZ+0.35);
+  const top=s.floor?IN+SZ(s.m[0][0]).y*s.m[0][1]:KT+0.5;
+  const sp=sprite(s.name,'rgba(30,91,69,.9)',0.78);s.sp=sp;sp.position.set(s.x,top+0.45,s.z);scene.add(sp)}
+// cezve ocağın üstünde, depoda kutular
+put('pot',0.6,X0+1.0,IN+SZ('kitchenStoveElectric').y*FS,ZB-1.25,0);
+for(const [z,t] of [[ZB-3.7,0xb9874f],[ZB-4.75,0xe8e2d4]])for(const [y,dz] of [[0.05,-0.22],[0.05,0.22],[0.98,0],[1.48,-0.2]])put('cardboardBoxClosed',FS*0.75,X1-0.9,IN+y*FS,z+dz,90,t);
+// personel köşesi: dolaplar, askılık, pano (ön oda duvarının arka yüzü)
+put('bookcaseClosedDoors',FS,-2.9,IN,ZB-0.85,180,0x8fa59a);put('bookcaseClosedDoors',FS,-1.95,IN,ZB-0.85,180,0x8fa59a);
+put('coatRackStanding',FS,-0.9,IN,ZB-0.85,0);
+label('PERSONEL\nKapıdaki tabelayı unutma!\nFincan bitmeden bulaşığı yıka',1.7,0.8,'#1e5b45','#f4ecd8','bold 40px system-ui,sans-serif',0.35,IN+1.75,ZB-0.55,180);
+box(X0,2.65,BR,BZ+0.55);
 const PENDANTS=[],FADE=[];const putF=(...a)=>{const o=put(...a);FADE.push(o);return o};
 // ---------- oturma düzeni (Starbucks: pencere önü deri koltuklar, duvar boyu banket, ortak uzun masa, cam bar, ürün rafı) ----------
 function recol(o,map){o.traverse(c=>{if(c.isMesh){const r=map[c.material.name];if(r!==undefined){c.material=c.material.clone();c.material.color.setHex(r)}}});return o}
@@ -489,7 +521,7 @@ cNick.addEventListener('input',()=>{look.name=cNick.value.slice(0,14);drawTag()}
 document.getElementById('cGo').onclick=closeCust;document.getElementById('custBtn').onclick=openCust;
 
 // ================= KAFE OYUNU: sipariş ön tarafta, hazırlık arka odada =================
-const TOK={bardak:'Bardak',ogut:'Öğüt',espresso:'Espresso',filtre:'Filtre',su:'Sıcak su',sut:'Süt köpürt',kakao:'Kakao',art:'Latte art',cezve:'Cezve',buz:'Buz',sogutsut:'Soğuk süt',blender:'Blender'};
+const TOK={firin:'Fırın',bardak:'Bardak',ogut:'Öğüt',espresso:'Espresso',filtre:'Filtre',su:'Sıcak su',sut:'Süt köpürt',kakao:'Kakao',art:'Latte art',cezve:'Cezve',buz:'Buz',sogutsut:'Soğuk süt',blender:'Blender'};
 const MENU={
  'Filtre Kahve':{p:60,r:['bardak','ogut','filtre'],d:1},
  'Americano':{p:75,r:['bardak','ogut','espresso','su'],d:1},
@@ -507,7 +539,7 @@ const d2Open=d2Mix.clipAction(ANIM['wall-door-rotate'].find(a=>a.name==='open'))
 const d2Close=d2Mix.clipAction(ANIM['wall-door-rotate'].find(a=>a.name==='close'));d2Close.clampWhenFinished=true;d2Close.setLoop(THREE.LoopOnce);let d2o=false;
 
 // ---------- HUD ----------
-const hud2=document.createElement('div');hud2.id='game';hud2.innerHTML=`<div id="gTop"><span id="gDay">Gün 1</span><span id="gTime">3:30</span><span id="gMoney">0 ₺</span><span id="gStar">★ 5.0</span></div><div id="gTickets"></div>`;document.body.appendChild(hud2);
+const hud2=document.createElement('div');hud2.id='game';hud2.innerHTML=`<div id="gTop"><span id="gOpen" class="cl">KAPALI</span><span id="gDay">Gün 1</span><span id="gTime">3:30</span><span id="gMoney">0 ₺</span><span id="gStar">★ 5.0</span></div><div id="gStock"></div><div id="gTickets"></div>`;document.body.appendChild(hud2);
 const handEl=document.createElement('div');handEl.id='handEl';document.body.appendChild(handEl);
 const prompt=document.createElement('div');prompt.id='prompt';document.body.appendChild(prompt);
 const actBtn=document.createElement('button');actBtn.id='actBtn';actBtn.textContent='KULLAN';document.body.appendChild(actBtn);
@@ -520,6 +552,13 @@ const st2=document.createElement('style');st2.textContent=`
 #game{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:3;max-width:min(760px,calc(100vw - 24px))}
 #gTop{display:flex;gap:14px;background:rgba(20,52,40,.88);color:#f4efe4;padding:7px 16px;border-radius:999px;font-weight:700;font-size:15px;white-space:nowrap}
 #gTop #gMoney{color:#ffd77a}
+#gOpen{border-radius:999px;padding:0 8px;font-size:13px;line-height:20px;align-self:center}#gOpen.op{background:#1e7a46}#gOpen.cl{background:#9b2d22}
+#gStock{display:flex;gap:10px;background:rgba(20,52,40,.78);color:#f4efe4;padding:3px 12px;border-radius:999px;font-weight:700;font-size:13px}#gStock .lo{color:#ff9b8a}
+#nameDlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,25,20,.5);z-index:9}#nameDlg.on{display:grid}
+#nameDlg .card{background:#fffaf0;color:#1d2a22;border-radius:18px;padding:18px 20px;width:min(360px,calc(100vw - 28px));box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#nameDlg h3{margin:0 0 4px;font-size:20px}#nameDlg p{margin:0 0 10px;font-size:14px;color:#5a4b34}
+#nameDlg input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;border-radius:12px;border:1px solid #d9ccb2}
+#nameDlg .row{display:flex;gap:8px;margin-top:12px}#nameDlg button{flex:1;min-height:46px;border:0;border-radius:12px;font:800 15px system-ui;background:#1e5b45;color:#fff;cursor:pointer}#nameDlg button.alt{background:#e7dcc6;color:#1d2a22}
 #gTickets{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .tk{background:#fffaf0;color:#2a1d05;border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.18);border-left:5px solid #2f6e55;max-width:250px}
 .tk b{display:block;font-size:14px}.tk small{display:block;color:#6b5a3e;font-size:11.5px;line-height:1.35;margin-top:2px}
@@ -557,13 +596,13 @@ body.cust #actBtn{display:none!important}
 // ---------- elde tutulan şey ----------
 // hand: null | {type:'cup',steps:[],q:[]} | {type:'pastry',name}
 let hand=null,handObj=null;
-function handModel(){if(!hand)return null;if(hand.type==='pastry')return [MENU[hand.name].pastry,0.6];
+function handModel(){if(!hand)return null;if(hand.type==='pastry')return [MENU[hand.name].pastry,0.6];if(hand.type==='crate')return ['cardboardBoxClosed',0.9];if(hand.type==='dirty')return ['mug',0.55];
   if(hand.steps.includes('buz'))return ['frappe',0.5];if(hand.steps.includes('cezve'))return ['cup-saucer',0.55];
   return hand.steps.length>1?['cup-coffee',0.55]:['mug',0.55]}
 function refreshHand(){if(handObj){player.remove(handObj);handObj=null}
   const m=handModel();if(m){handObj=M[m[0]].clone(true);handObj.scale.setScalar(m[1]);handObj.position.set(0,0.62,0.34);player.add(handObj)}
   if(!hand){handEl.classList.remove('on');return}
-  handEl.innerHTML=hand.type==='pastry'?'Elinde: '+hand.name:'Bardak: '+hand.steps.map(t=>TOK[t]).join(' › ');handEl.classList.add('on')}
+  handEl.innerHTML=hand.type==='pastry'?'Elinde: '+hand.name+(hand.hot?' (sıcak ✓)':' (soğuk — fırına)'):hand.type==='crate'?'Elinde: '+(hand.k==='b'?'Çekirdek kasası → Değirmen/Ocak':'Süt kasası → Süt istasyonu'):hand.type==='dirty'?'Elinde: '+hand.n+' kirli fincan → Bulaşık':'Bardak: '+hand.steps.map(t=>TOK[t]).join(' › ');handEl.classList.add('on')}
 function setHand(h){hand=h;refreshHand()}
 
 // ---------- müşteriler ----------
@@ -609,31 +648,38 @@ function updCustomers(dt){
 // ---------- fişler ----------
 const tickets=[];
 function renderTickets(){document.getElementById('gTickets').innerHTML=tickets.map(t=>{const m=MENU[t.c.order];
-  const steps=m.pastry?'Vitrinden al':m.r.map(s=>hand&&hand.type==='cup'&&hand.steps.includes(s)?`<i>${TOK[s]}</i>`:TOK[s]).join(' › ');
+  const steps=m.pastry?(hand&&hand.type==='pastry'&&hand.name===t.c.order?(hand.hot?'<i>Vitrin</i> › <i>Fırın</i>':'<i>Vitrin</i> › Fırın'):'Vitrin › Fırın'):m.r.map(s=>hand&&hand.type==='cup'&&hand.steps.includes(s)?`<i>${TOK[s]}</i>`:TOK[s]).join(' › ');
   return `<div class="tk"><b>${t.c.order} · ${t.c.name}</b><small>${steps}</small></div>`}).join('')}
 
 // ---------- istasyonlar ----------
 let brewing=null,miniOn=false;
+const SIGNP={x:DX+1.5,z:FRONT};
 function stationAt(){const p=player.position;
+  if(Math.hypot(p.x-SIGNP.x,p.z-SIGNP.z)<1.4)return {id:'tabela',name:'Tabela'};
+  if(p.z>FRONT+0.3&&p.z<FRONT+2.6&&p.x>-6.2&&p.x<-0.4)return {id:'isim',name:'Dükkân adı'};
+  if(p.z>ZB&&p.z<FRONT){let bi=-1,bd=1.25;dirty.forEach((d,i)=>{if(d){const dd=Math.hypot(p.x-DSPOT[i][0],p.z-DSPOT[i][2]);if(dd<bd){bd=dd;bi=i}}});if(bi>=0&&p.z>CZ+0.6)return {id:'kirli',name:'Kirli fincan',i:bi}}
   if(p.z<ZB-0.3){let best=null,bd=1.0;for(const s of BSTN){const d=Math.hypot(p.x-s.ux,p.z-s.uz);if(d<bd){bd=d;best=s}}return best}
   if(p.z<CZ-0.3&&p.z>ZB+0.4){let best=null,bd=1.0;for(const s of FRONTST){const d=Math.abs(p.x-s.x);if(d<bd){bd=d;best=s}}return best}
   return null}
 function front(){return customers.find(c=>c.slot===0&&c.state==='wait'&&!c.moving)}
 function rule(id){ // eldeki bardağa bu istasyon eklenebilir mi? -> null ya da hata
-  if(!hand||hand.type!=='cup')return 'Önce bardak al';const s=hand.steps;if(s.includes(id))return 'Bu adım zaten yapıldı';
+  if(id==='firin')return !hand||hand.type!=='pastry'?'Fırına vitrinden tatlı getir':hand.hot?'Zaten sıcak':null;
+  if(!hand||hand.type!=='cup')return hand&&hand.type!=='cup'?'Elinde başka bir şey var':'Önce bardak al';const s=hand.steps;if(s.includes(id))return 'Bu adım zaten yapıldı';
   const last=s[s.length-1];
-  if(id==='ogut')return null;
+  if(id==='ogut')return stock.b>0?null:'Çekirdek bitti! Depodan kasa getir';
   if(id==='espresso'||id==='filtre')return last==='ogut'?null:'Önce kahveyi öğüt';
   if(id==='su')return s.includes('espresso')?null:'Önce espresso çek';
-  if(id==='sut')return s.includes('espresso')?null:'Önce espresso çek';
+  if(id==='sut')return !s.includes('espresso')?'Önce espresso çek':stock.m>0?null:'Süt bitti! Depodan kasa getir';
   if(id==='art')return last==='sut'?null:'Önce sütü köpürt';
   if(id==='kakao')return s.includes('sut')?null:'Önce sütü köpürt';
-  if(id==='cezve')return s.length===1?null:'Cezve boş fincana yapılır';
+  if(id==='cezve')return s.length!==1?'Cezve boş fincana yapılır':stock.b>0?null:'Çekirdek bitti! Depodan kasa getir';
+  if(id==='sogutsut'&&stock.m<=0)return 'Süt bitti! Depodan kasa getir';
   if(id==='blender')return s.includes('sogutsut')?null:'Önce soğuk süt ekle';
   return null}
 function matchCustomer(h=hand){if(!h)return null;
   for(const c of customers){if(c.state!=='ordered'||c.slot<0)continue;const m=MENU[c.order];
-    if(h.type==='pastry'){if(m.pastry&&c.order===h.name)return {c,q:1}}
+    if(h.type==='pastry'){if(m.pastry&&c.order===h.name&&h.hot)return {c,q:1}}
+    else if(h.type!=='cup')continue;
     else if(m.r){const a=h.steps.join(),b=m.r.join();if(a===b)return {c,q:1};
       if(h.steps.length===m.r.length&&m.r.every(x=>h.steps.includes(x)))return {c,q:0.8}}}
   return null}
@@ -641,36 +687,98 @@ function say(t){toast(t);if(net.role==='host')hostMsg(t)}
 function takeOrder(){const f=front();if(!f)return false;f.state='ordered';f.pat=Math.min(f.patMax,f.pat+15);tickets.push({c:f});renderTickets();const L=LINES[f.order];say(`${f.name}: "${L[(Math.random()*L.length)|0]}"`);return true}
 function serveHand(h){const mt=matchCustomer(h);if(!mt)return false;
   const c=mt.c,m=MENU[c.order];const qs=h.type==='cup'&&h.q&&h.q.length?h.q.reduce((a,b)=>a+(+b||0),0)/h.q.length:1;const q=mt.q*Math.min(1,qs);const pf=c.pat/c.patMax;
-  const tip=Math.round(m.p*0.35*q*Math.max(0.2,pf));money+=m.p+tip;tips+=tip;served++;readyList.unshift({n:c.name,t:performance.now()});
+  const tip=Math.round(m.p*0.35*q*Math.max(0.2,pf));money+=m.p+tip;tips+=tip;served++;readyList.unshift({n:c.name,t:performance.now()});if(h.type==='cup')setTimeout(addDirty,2500+Math.random()*3000);
   const st5=Math.max(1,Math.min(5,Math.round(1+4*(0.6*q+0.4*pf))));stars.push(st5);
   say(`${c.name}: ${q>0.85?'Harika olmuş!':q>0.6?'Güzel, teşekkürler!':'Hmm… idare eder.'} +${m.p}₺${tip?' +'+tip+'₺ bahşiş':''} ${'★'.repeat(st5)}`);
   const ti=tickets.findIndex(t=>t.c===c);if(ti>=0)tickets.splice(ti,1);leave(c);renderTickets();return true}
 function promptText(){
-  if(!dayOn||miniOn)return '';const st=stationAt();
-  if(!st)return '';
-  if(st.id==='kasa'){if(hand){const mt=matchCustomer();return mt?`E: ${mt.c.name}'a ver`:'Bu, bekleyen hiçbir siparişe uymuyor'}
+  if(miniOn||nameOn)return '';const st=stationAt();if(!st)return '';
+  if(st.id==='tabela')return shopOpen?'E: Tabelayı KAPALI\'ya çevir':(endEl.classList.contains('on')?'':'E: Dükkânı AÇ');
+  if(st.id==='isim')return 'E: Dükkânın adını '+(shopName?'değiştir':'koy');
+  if(!dayOn)return st.id==='kirli'||st.id==='bulasik'||st.id.startsWith('depo')?'Dükkân kapalı — tabeladan aç':'';
+  if(st.id==='kirli')return hand&&!(hand.type==='dirty'&&hand.n<4)?'Elin dolu':'E: Kirli fincanı topla';
+  if(st.id==='kasa'){if(hand){if(hand.type==='pastry'&&!hand.hot)return 'Önce arka odadaki fırında ısıt';const mt=matchCustomer();return mt?`E: ${mt.c.name}'a ver`:'Bu, bekleyen hiçbir siparişe uymuyor'}
     const f=front();return f?`E: ${f.name}'ın siparişini al`:''}
-  if(st.id==='vitrin'){if(hand)return 'Elin dolu';const t=tickets.find(t=>MENU[t.c.order].pastry);return t?`E: ${t.c.order} al`:'Vitrin: bekleyen tatlı siparişi yok'}
-  if(st.id==='bardak')return hand?'Elin dolu':'E: Temiz bardak al';
-  if(st.id==='cop')return hand?'E: Çöpe at':'';
+  if(st.id==='vitrin'){if(hand)return 'Elin dolu';const t=tickets.find(t=>MENU[t.c.order].pastry);return t?`E: ${t.c.order} al (sonra fırın)`:'Vitrin: bekleyen tatlı siparişi yok'}
+  if(st.id==='bardak')return hand?'Elin dolu':stock.c>0?`E: Temiz fincan al (${stock.c} kaldı)`:'Temiz fincan yok! Bulaşığı yıka';
+  if(st.id==='cop')return hand?(hand.type==='crate'?'Kasayı çöpe atma :)':'E: Çöpe at'):'';
+  if(st.id==='bulasik'){if(hand&&hand.type==='dirty')return `E: ${hand.n} fincanı yıka`;return stock.s>0?`E: Lavabodaki ${stock.s} fincanı yıka`:'Lavabo boş — salondan kirli fincan topla'}
+  if(st.id==='depo_cek'||st.id==='depo_sut')return hand?'Elin dolu':`E: ${st.id==='depo_cek'?'Çekirdek':'Süt'} kasası al`;
+  if(hand&&hand.type==='crate'){const ok=(hand.k==='b'&&(st.id==='ogut'||st.id==='cezve'))||(hand.k==='m'&&(st.id==='sut'||st.id==='sogutsut'));return ok?'E: Kasayı boşalt ve doldur':'Bu kasa buraya değil'}
   const e=rule(st.id);return e?`${st.name}: ${e}`:`E: ${st.name}`}
 function interact(){
-  if(!dayOn||brewing||miniOn)return;const st=stationAt();if(!st)return;
+  if(brewing||miniOn||nameOn)return;const st=stationAt();if(!st)return;
+  if(st.id==='tabela'){if(endEl.classList.contains('on'))return;if(!shopOpen&&!shopName){openName(true);return}doAct('sign');return}
+  if(st.id==='isim'){openName(false);return}
+  if(!dayOn){if(st.id==='kirli'||st.id==='bulasik'||st.id.startsWith('depo'))toast('Dükkân kapalı — kapıdaki tabeladan aç');return}
+  if(st.id==='kirli'){if(hand&&!(hand.type==='dirty'&&hand.n<4))return;const n=hand?hand.n+1:1;doAct('pick',{i:st.i});setHand({type:'dirty',n});return}
   if(st.id==='kasa'){
+    if(hand&&hand.type==='pastry'&&!hand.hot){toast('Önce arka odadaki fırında ısıt');return}
+    if(hand&&hand.type!=='cup'&&hand.type!=='pastry')return;
     if(net.role==='guest'){if(hand){if(!matchCustomer()){toast('Bu sipariş kimseye ait değil — tarifi kontrol et');return}guestReq('serve',hand)}else if(front())guestReq('take');return}
     if(hand){if(serveHand(hand))setHand(null);else toast('Bu sipariş kimseye ait değil — tarifi kontrol et');return}
     takeOrder();return}
-  if(st.id==='vitrin'){if(hand)return;const t=tickets.find(t=>MENU[t.c.order].pastry);if(t)setHand({type:'pastry',name:t.c.order});return}
-  if(st.id==='bardak'){if(!hand){setHand({type:'cup',steps:['bardak'],q:[]});renderTickets()}return}
-  if(st.id==='cop'){if(hand){setHand(null);renderTickets();toast('Çöpe atıldı')}return}
+  if(st.id==='vitrin'){if(hand)return;const t=tickets.find(t=>MENU[t.c.order].pastry);if(t)setHand({type:'pastry',name:t.c.order,hot:false});return}
+  if(st.id==='bardak'){if(hand)return;if(stock.c<=0){toast('Temiz fincan yok! Salondan kirli fincanları topla, bulaşıkta yıka');return}doAct('use',{k:'c'});setHand({type:'cup',steps:['bardak'],q:[]});renderTickets();return}
+  if(st.id==='cop'){if(hand&&hand.type!=='crate'){if(hand.type==='cup'||hand.type==='dirty')doAct('sink',{n:hand.type==='dirty'?hand.n:1});setHand(null);renderTickets();toast(hand===null?'Çöpe atıldı (fincan lavaboya gitti)':'')}return}
+  if(st.id==='bulasik'){const n=(hand&&hand.type==='dirty'?hand.n:0)+stock.s;if(!n){toast('Yıkanacak fincan yok');return}if(hand&&hand.type!=='dirty')return;
+    brewing={st,el:0,t:1.2+n*0.35,done:()=>{doAct('wash',{n});setHand(null);toast(n+' fincan tertemiz ✨')}};prog.classList.add('on');prog.querySelector('span').textContent='Yıkanıyor…';return}
+  if(st.id==='depo_cek'||st.id==='depo_sut'){if(hand)return;setHand({type:'crate',k:st.id==='depo_cek'?'b':'m'});return}
+  if(hand&&hand.type==='crate'){const k=hand.k;const ok=(k==='b'&&(st.id==='ogut'||st.id==='cezve'))||(k==='m'&&(st.id==='sut'||st.id==='sogutsut'));
+    if(!ok){toast('Bu kasa buraya değil');return}doAct('refill',{k});setHand(null);toast(k==='b'?'Çekirdek doldu ☕':'Süt doldu 🥛');return}
   const e=rule(st.id);if(e){toast(e);return}
   if(st.mini==='timing')return timingGame(st);
   if(st.mini==='art')return artGame(st);
   brewing={st,el:0,t:st.t||1};prog.classList.add('on');prog.querySelector('span').textContent=st.name+'…';
 }
-function addStep(id,q){hand.steps.push(id);if(q!==undefined)hand.q.push(q);refreshHand();renderTickets()}
+// ---------- stok, kirli fincan, tabela: tek yerden (ev sahibi yetkili, misafir istek atar) ----------
+const CUPMAX=8,STKMAX=10;const stock={c:CUPMAX,b:STKMAX,m:STKMAX,s:0};let shopOpen=false;
+const DSPOT=[[-4.6,0,-15.85],[-4.3,0,-16.15],[-4.85,0,-18.55],[-4.85,0,-19.75],[4.25,0,-16.4],[4.55,0,-17.4],[4.3,0,-18.5],[3.4,0,-14.72],[4.4,0,-14.72],[5.35,0,-14.72]];
+const DY=[0,0,0,0,0,0,0,0,0,0];const dirty=DSPOT.map(()=>null);
+function dirtyMesh(i,on){if(on&&!dirty[i]){const o=put('mug',0.55,DSPOT[i][0],0,DSPOT[i][2],Math.random()*360,0x9b8a78);o.position.y=dTop(i);dirty[i]=o}
+  else if(!on&&dirty[i]){scene.remove(dirty[i]);dirty[i]=null}}
+function dTop(i){return IN+(i<2?SZ('tableRound').y*1.35:i<4?SZ('tableRound').y*1.25:i<7?SZ('table').y*FS:1.05)}
+function addDirty(){if(net.role==='guest')return;const free=dirty.map((d,i)=>d?-1:i).filter(i=>i>=0);if(!free.length){stock.s++;return}dirtyMesh(free[(Math.random()*free.length)|0],true)}
+function applyAct(a,d){d=d||{};
+  if(a==='use'){if(d.k==='c')stock.c=Math.max(0,stock.c-1);if(d.k==='b')stock.b=Math.max(0,stock.b-1);if(d.k==='m')stock.m=Math.max(0,stock.m-1)}
+  else if(a==='refill'){if(d.k==='b')stock.b=STKMAX;if(d.k==='m')stock.m=STKMAX}
+  else if(a==='pick'){const i=d.i|0;if(i>=0&&i<dirty.length)dirtyMesh(i,false)}
+  else if(a==='wash'){const n=Math.max(0,Math.min(12,d.n|0));const fromSink=Math.min(stock.s,n);stock.s-=fromSink;stock.c=Math.min(CUPMAX,stock.c+n)}
+  else if(a==='sink'){stock.s=Math.min(20,stock.s+(d.n|0||1))}
+  else if(a==='sign'){setOpen(!shopOpen)}
+  else if(a==='name'){setName(d.v)}
+  updStockUI()}
+function doAct(a,d){applyAct(a,d);if(net.role==='guest')guestReq(a,d||{})}
+function setOpen(v){shopOpen=!!v;drawSign();if(net.role!=='guest'){if(shopOpen&&!dayOn&&!endEl.classList.contains('on'))startDay();else if(!shopOpen&&dayOn)say('Tabela KAPALI — son müşteriler gidince gün biter')}}
+function setName(v){shopName=String(v||'').replace(/[<>]/g,'').trim().slice(0,18);try{localStorage.setItem('pkShopName',shopName)}catch(e){}drawShopName();if(net.role==='host')writeSave()}
+// kapıdaki AÇIK/KAPALI tabelası (iki yüzlü)
+const opCv=document.createElement('canvas');opCv.width=256;opCv.height=128;const opTx=new THREE.CanvasTexture(opCv);opTx.colorSpace=THREE.SRGBColorSpace;
+for(const [z,ry] of [[FRONT+0.02,0],[FRONT-0.32,Math.PI]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.31),new THREE.MeshBasicMaterial({map:opTx}));m.position.set(SIGNP.x,IN+1.55,z);m.rotation.y=ry;scene.add(m)}
+const signSp=sprite('Tabela (E)','rgba(201,140,30,.92)',0.7);signSp.position.set(SIGNP.x,IN+2.15,FRONT-0.15);scene.add(signSp);
+function drawSign(){const g=opCv.getContext('2d');g.fillStyle=shopOpen?'#1e7a46':'#9b2d22';g.beginPath();g.roundRect(4,4,248,120,18);g.fill();g.strokeStyle='#f4ecd8';g.lineWidth=6;g.stroke();
+  g.fillStyle='#fff';g.font='bold 64px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(shopOpen?'AÇIK':'KAPALI',128,68);opTx.needsUpdate=true;
+  const b=document.getElementById('gOpen');if(b){b.textContent=shopOpen?'AÇIK':'KAPALI';b.className=shopOpen?'op':'cl'}}
+// stok göstergesi
+function updStockUI(){const e=document.getElementById('gStock');if(e)e.innerHTML=`<span class="${stock.c<=2?'lo':''}">☕ ${stock.c}/${CUPMAX}</span><span class="${stock.b<=2?'lo':''}">🫘 ${stock.b}</span><span class="${stock.m<=2?'lo':''}">🥛 ${stock.m}</span>${stock.s?`<span>🧽 ${stock.s}</span>`:''}`;
+  for(const s of BSTN){let t=s.name,bg='rgba(30,91,69,.9)';
+    if(s.id==='bardak'){t=`Fincan ${stock.c}/${CUPMAX}`;if(stock.c<=2)bg='rgba(176,52,38,.92)'}
+    if(s.id==='ogut'||s.id==='cezve'){t=s.name.split(' ')[0]+` · 🫘${stock.b}`;if(stock.b<=2)bg='rgba(176,52,38,.92)'}
+    if(s.id==='sut'||s.id==='sogutsut'){t=s.name+` · 🥛${stock.m}`;if(stock.m<=2)bg='rgba(176,52,38,.92)'}
+    if(s.id==='bulasik'&&stock.s){t=`Bulaşık · ${stock.s}`}
+    setSprite(s.sp,t,bg)}}
+// dükkân adı penceresi
+let nameOn=false,nameThenOpen=false;
+const nameEl=document.createElement('div');nameEl.id='nameDlg';nameEl.innerHTML=`<div class="card"><h3>Dükkânın adı ne olsun?</h3><p>Tabelada, menü panosunda ve ekibindeki herkesin ekranında görünür.</p><input id="nmIn" maxlength="18" placeholder="Örn. Hüseyin'in Yeri" autocomplete="off"><div class="row"><button id="nmCancel" class="alt">Vazgeç</button><button id="nmOk">Kaydet</button></div></div>`;document.body.appendChild(nameEl);
+function openName(thenOpen){nameOn=true;nameThenOpen=thenOpen;nameEl.classList.add('on');const i=document.getElementById('nmIn');i.value=shopName;setTimeout(()=>i.focus(),50)}
+function closeName(){nameOn=false;nameEl.classList.remove('on');document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}
+document.getElementById('nmCancel').onclick=closeName;
+document.getElementById('nmOk').onclick=()=>{const v=document.getElementById('nmIn').value.trim();if(!v){document.getElementById('nmIn').focus();return}closeName();doAct('name',{v});toast('Yeni tabela: '+shopName+' 🎉');if(nameThenOpen&&!shopOpen)doAct('sign')};
+document.getElementById('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('nmOk').click();if(e.key==='Escape')closeName()});
+function addStep(id,q){if(id==='ogut'||id==='cezve')doAct('use',{k:'b'});if(id==='sut'||id==='sogutsut')doAct('use',{k:'m'});hand.steps.push(id);if(q!==undefined)hand.q.push(q);refreshHand();renderTickets()}
 function updBrew(dt){if(!brewing)return;brewing.el+=dt;const f=Math.min(1,brewing.el/brewing.t);prog.querySelector('i').style.width=(f*100)+'%';
-  if(f>=1){addStep(brewing.st.id);brewing=null;prog.classList.remove('on')}}
+  if(f>=1){const b=brewing;brewing=null;prog.classList.remove('on');if(b.done)return b.done();
+    if(b.st.id==='firin'){if(hand&&hand.type==='pastry'){hand.hot=true;refreshHand();renderTickets();toast('Mis gibi sıcak 🥐')}return}
+    addStep(b.st.id);if(b.st.id==='espresso'||b.st.id==='filtre'){} }}
 
 // ---------- mini oyun 1: zamanlama (süt köpürtme / cezve) ----------
 let timing=null;
@@ -713,18 +821,19 @@ actBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(timing)stopTimin
 // ---------- gün ----------
 let day=1,dayOn=false,dayT=210,spawnT=2,relaxed=false;
 const DAYLEN=210;
-function startDay(){dayOn=true;dayT=DAYLEN;spawnT=2;served=0;missed=0;money=0;tips=0;stars=[];endEl.classList.remove('on');document.getElementById('gDay').textContent='Gün '+day;
-  toast(day===1?'Kafe açıldı! Siparişi kasada al, arka odada hazırla ☕':day===2?'Yeni tarifler: Latte ve Cappuccino!':day===3?'Yeni tarifler: Ice Latte ve Frappe!':'Gün '+day+' başladı!')}
-function endDay(){dayOn=false;bank+=money;try{localStorage.setItem('pkBank',bank)}catch(e){};customers.slice().forEach(c=>{if(c.state!=='leave')leave(c)});tickets.length=0;renderTickets();setHand(null);
+function startDay(){dayOn=true;dayT=DAYLEN;spawnT=2;served=0;missed=0;money=0;tips=0;stars=[];stock.c=CUPMAX;stock.b=STKMAX;stock.m=STKMAX;stock.s=0;dirty.forEach((d,i)=>dirtyMesh(i,false));updStockUI();if(!shopOpen){shopOpen=true;drawSign()}endEl.classList.remove('on');document.getElementById('gDay').textContent='Gün '+day;
+  toast(day===1?'Dükkân AÇIK! Siparişi kasada al, arka odada hazırla ☕':day===2?'Yeni tarifler: Latte ve Cappuccino!':day===3?'Yeni tarifler: Ice Latte ve Frappe!':'Gün '+day+' başladı!')}
+function endDay(){dayOn=false;if(shopOpen){shopOpen=false;drawSign()}bank+=money;try{localStorage.setItem('pkBank',bank)}catch(e){};customers.slice().forEach(c=>{if(c.state!=='leave')leave(c)});tickets.length=0;renderTickets();setHand(null);
   const avg=stars.length?(stars.reduce((a,b)=>a+b,0)/stars.length):5;const nxt=day+1;
   const news=nxt===2?'Yarın açılıyor: Latte ve Cappuccino (latte art!)':nxt===3?'Yarın açılıyor: Ice Latte ve Frappe':'';
-  endEl.innerHTML=`<div class="card"><h2>Gün ${day} bitti</h2><div class="r"><span>Servis edilen</span><b>${served}</b></div><div class="r"><span>Kaçan müşteri</span><b>${missed}</b></div><div class="r"><span>Bahşiş</span><b>${tips} ₺</b></div><div class="r"><span>Bugünkü kazanç</span><b>${money} ₺</b></div><div class="r"><span>Kasa</span><b>${bank} ₺</b></div><div class="r"><span>Memnuniyet</span><b>★ ${avg.toFixed(1)}</b></div>${news?`<div class="new">${news}</div>`:''}<button id="nextDay">Gün ${nxt}'e başla</button></div>`;
-  endEl.classList.add('on');document.getElementById('nextDay').onclick=()=>{day=nxt;writeSave();startDay()};writeSave()}
+  endEl.innerHTML=`<div class="card"><h2>Gün ${day} bitti</h2><div class="r"><span>Servis edilen</span><b>${served}</b></div><div class="r"><span>Kaçan müşteri</span><b>${missed}</b></div><div class="r"><span>Bahşiş</span><b>${tips} ₺</b></div><div class="r"><span>Bugünkü kazanç</span><b>${money} ₺</b></div><div class="r"><span>Kasa</span><b>${bank} ₺</b></div><div class="r"><span>Memnuniyet</span><b>★ ${avg.toFixed(1)}</b></div>${news?`<div class="new">${news}</div>`:''}<button id="nextDay">Tamam — Gün ${nxt}'e hazırlan</button></div>`;
+  endEl.classList.add('on');document.getElementById('nextDay').onclick=()=>{day=nxt;writeSave();endEl.classList.remove('on');document.getElementById('gDay').textContent='Gün '+day;toast('Hazır olunca kapıdaki tabelayı AÇIK\'a çevir')};writeSave()}
 function updGame(dt){
-  if(!dayOn){if(!custOpen&&player.position.z<FRONT-0.5&&!endEl.classList.contains('on'))startDay();return}
-  dayT-=dt;spawnT-=dt;
-  if(spawnT<=0&&dayT>20){spawnCustomer();spawnT=15+Math.random()*8}
-  if(dayT<=0){dayT=0;if(!customers.some(c=>c.state!=='leave'))endDay()}
+  if(!dayOn){if(shopOpen&&!endEl.classList.contains('on'))startDay();return}
+  dayT=Math.max(0,dayT-dt);spawnT-=dt;
+  if(shopOpen&&spawnT<=0&&dayT>20){spawnCustomer();spawnT=15+Math.random()*8}
+  if(dayT<=0&&shopOpen){shopOpen=false;drawSign();say('Kapanış saati! Tabela KAPALI\'ya döndü')}
+  if(!shopOpen&&!customers.some(c=>c.state!=='leave'))endDay()
   const m=Math.floor(dayT/60),s=Math.floor(dayT%60);document.getElementById('gTime').textContent=dayT>0?`${m}:${String(s).padStart(2,'0')}`:'Kapanış';
   document.getElementById('gMoney').textContent=money+' ₺';
   const avg=stars.length?(stars.reduce((a,b)=>a+b,0)/stars.length):5;document.getElementById('gStar').textContent='★ '+avg.toFixed(1);
@@ -859,8 +968,8 @@ function recomputeHost(){if(!net.code)return;const now=performance.now();const o
 // ---------- kalıcı dünya (gün + kasa) ----------
 function saveKey(){return 'pkSave_'+net.code}
 function loadSave(){if(net.role!=='host')return;const s=LS.get(saveKey(),null);if(s)adoptSave(s);if(net.remoteSave)adoptSave(net.remoteSave)}
-function adoptSave(s){if(!s||net.role!=='host'||dayOn)return;if((s.d|0)>day){day=s.d|0;bank=s.b|0;document.getElementById('gDay').textContent='Gün '+day}}
-function writeSave(){if(!net.code||net.role!=='host')return;const s={d:day,b:bank};LS.set(saveKey(),s);pub('r/'+net.code+'/save',s,true)}
+function adoptSave(s){if(!s||net.role!=='host')return;if(s.n&&!shopName){shopName=String(s.n).slice(0,18);drawShopName()}if(dayOn)return;if((s.d|0)>day){day=s.d|0;bank=s.b|0;document.getElementById('gDay').textContent='Gün '+day}}
+function writeSave(){if(!net.code||net.role!=='host')return;const s={d:day,b:bank,n:shopName};LS.set(saveKey(),s);pub('r/'+net.code+'/save',s,true)}
 // ---------- mesajlar ----------
 function onMsg(topic,buf){const raw=buf.toString();if(!raw)return;let m;try{m=JSON.parse(raw)}catch(e){return}
   const t=topic.slice(NS.length);
@@ -919,6 +1028,7 @@ function updRemote(dt){for(const r of Object.values(remotes)){r.g.position.lerp(
 function hostHandle(req){let ok=false;
   if(req.a==='take'){ok=takeOrder()}
   else if(req.a==='serve'&&req.h){const h=req.h;if(h&&(h.type==='cup'&&Array.isArray(h.steps)||h.type==='pastry'))ok=serveHand(h)}
+  else if(['use','refill','pick','wash','sink','sign','name'].includes(req.a)){applyAct(req.a,req.h&&typeof req.h==='object'?req.h:{});ok=true}
   pub('r/'+net.code+'/ack/'+req.from,{s:req.s,ok,a:req.a})}
 function hostMsg(t){net.msgSeq++;net.msg={s:net.msgSeq,t:String(t).slice(0,140)}}
 // misafir: host durumunu uygula
@@ -926,6 +1036,10 @@ const gCust=new Map();
 function applyHostState(g){
   if(g.msg&&g.msg.s>net.lastMsg){net.lastMsg=g.msg.s;toast(g.msg.t)}
   day=g.d|0;dayT=+g.t||0;money=g.m|0;served=g.sv|0;dayOn=!!g.on;bank=g.b|0;
+  if(typeof g.so==='boolean'&&g.so!==shopOpen){shopOpen=g.so;drawSign()}
+  if(typeof g.n==='string'&&g.n!==shopName){shopName=g.n.slice(0,18);drawShopName()}
+  if(Array.isArray(g.sk)){stock.c=g.sk[0]|0;stock.b=g.sk[1]|0;stock.m=g.sk[2]|0;stock.s=g.sk[3]|0;updStockUI()}
+  if(Array.isArray(g.dt)){const set=new Set(g.dt);dirty.forEach((d,i)=>dirtyMesh(i,set.has(i)))}
   const seen=new Set();
   for(const k of (g.cu||[])){seen.add(k.i);let v=gCust.get(k.i);
     if(!v){const n=CHARS[k.c|0]||CHARS[0];const o=cloneSk(M[n]);o.scale.setScalar(1.45);scene.add(o);const mx=new THREE.AnimationMixer(o.children[0]);const a=q=>mx.clipAction(ANIM[n].find(x=>x.name===q));
@@ -947,7 +1061,7 @@ function netFrame(dt){updRemote(dt);if(net.role==='guest')updGuestCust(dt);
   const hm=handModel();
   pub('r/'+net.code+'/p/'+myId,{hs:net.role==='host'?net.hostSince:0,pl:{x:+player.position.x.toFixed(2),y:+player.position.y.toFixed(2),z:+player.position.z.toFixed(2),ry:+player.rotation.y.toFixed(2),a:cur===act.run?'run':cur===act.walk?'walk':'idle',c:look.c,nm:look.name||'Oyuncu',h:hm?hm[0]:null}});
   if(net.role==='host'&&onlineIds().length>1){net.gT-=0.1;if(net.gT<=0){net.gT=0.2;
-    pub('r/'+net.code+'/g',{host:myId,g:{d:day,t:Math.round(dayT),m:money,sv:served,on:dayOn,b:bank,end:endEl.classList.contains('on'),msg:net.msg,
+    pub('r/'+net.code+'/g',{host:myId,g:{d:day,t:Math.round(dayT),m:money,sv:served,on:dayOn,b:bank,so:shopOpen,n:shopName,sk:[stock.c,stock.b,stock.m,stock.s],dt:dirty.map((d,i)=>d?i:-1).filter(i=>i>=0),end:endEl.classList.contains('on'),msg:net.msg,
       cu:customers.map(c=>({i:c.id,c:c.ci,x:+c.o.position.x.toFixed(2),y:+c.o.position.y.toFixed(2),z:+c.o.position.z.toFixed(2),r:+c.o.rotation.y.toFixed(2),s:c.state,o:c.order,n:c.name,p:+(c.pat/c.patMax).toFixed(2),sl:c.slot,mv:!!c.path.length})),
       tk:tickets.map(t=>t.c.id)}})}}}
 
@@ -1033,7 +1147,8 @@ function camCollide(px,py,pz,cx,cy,cz,dt){camNearT-=dt;if(camNearT<=0){camNearT=
   if(!h.length)return null;const d=Math.max(0.45,h[0].distance-0.3);return d<L?camFrom.clone().addScaledVector(camDir,d):null}
 document.getElementById('load').remove();
 window.__dbg={player,spawnIn,spawnOut,set:(y,pi)=>{yaw=y;pitch=pi},g:{spawnCustomer,interact,customers,tickets,startDay,get hand(){return hand},get money(){return money},stationAt,closeCust,stopTiming,get timing(){return timing}}};
-window.__blocked=blocked;window.__DX=DX;window.__stations=()=>[...BSTN.map(s=>({id:s.id,x:s.ux,z:s.uz})),...FRONTST.map(s=>({id:s.id,x:s.x,z:(CZ+ZB)/2}))];window.__solN=SOL.length;window.__SOL=SOL;window.__cam=camera;window.__T=THREE;window.__scene=scene;window.__camN=CAMM.length;
+window.__blocked=blocked;window.__DX=DX;window.__stations=()=>[...BSTN.map(s=>({id:s.id,x:s.ux,z:s.uz})),...FRONTST.map(s=>({id:s.id,x:s.x,z:(CZ+ZB)/2}))];window.__stock=stock;window.__BSTN=BSTN;window.__SIGNP=SIGNP;window.__dirty=dirty;window.__shop=()=>({open:shopOpen,name:shopName,dayOn,day,money});window.__solN=SOL.length;window.__SOL=SOL;window.__cam=camera;window.__T=THREE;window.__scene=scene;window.__camN=CAMM.length;
+drawSign();updStockUI();setTimeout(()=>{if(!dayOn&&!net.code)toast(shopName?'Dükkân KAPALI — açmak için kapıdaki tabelaya E':'Önce dükkânına bir isim koy: kapıdaki tabelaya git, E')},1500);
 if(!look.name)openCust();
 frame();
 }
