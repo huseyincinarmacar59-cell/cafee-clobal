@@ -73,6 +73,10 @@ body.cust #joy,body.cust #run{display:none!important}
 <div id="joy"><div id="knob"></div></div>
 <button id="run">KOŞ</button>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script>
+addEventListener('error',e=>{const l=document.getElementById('load');if(l&&l.style.display!=='none'){let d=document.getElementById('lerr');if(!d){d=document.createElement('div');d.id='lerr';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;font:12px monospace;color:#ffd7a0;background:rgba(0,0,0,.6);padding:8px;border-radius:8px;z-index:99;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+=(e.message||e)+' @'+(e.filename||'').split('/').pop()+':'+(e.lineno||'')+'\n'}});
+addEventListener('unhandledrejection',e=>dispatchEvent(new ErrorEvent('error',{message:'Promise: '+(e.reason&&e.reason.message||e.reason)})));
+</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
@@ -111,21 +115,30 @@ const LIST={
 // Starbucks havası: mobilya renkleri (sadece renk değişir, model aynı)
 const RECOLOR={wood:0x8a5a34,woodDark:0x4f321d,carpet:0x1e5b45,carpetDarker:0x163f31,carpetBlue:0x1e5b45,metal:0x2c2c2c,metalDark:0x232323,_defaultMat:0xf1e8d6,lamp:0xffe2a6,plant:0x3fae6a};
 const jobs=[];for(const k in LIST)for(const n of LIST[k].split(' '))jobs.push([k,n]);
+THREE.Cache.enabled=true; // aynı colormap.png bir kere iner
 const gl=new GLTFLoader();const M={},ANIM={};let done=0;const bar=document.querySelector('#bar i');
-await Promise.all(jobs.map(([k,n])=>import(`./m/${k}/${n}.js`).then(md=>{
-  const bin=Uint8Array.from(atob(md.default),c=>c.charCodeAt(0)).buffer;
-  return new Promise((ok,no)=>gl.parse(bin,`m/${k}/`,ok,no));
-}).then(g=>{
-  const o=g.scene;
-  o.traverse(c=>{if(c.isMesh){c.castShadow=c.receiveShadow=true;
-    if(k==='furniture'){c.material=c.material.clone();if(n==='wall'||n==='paneling'||n==='floorFull')c.material.side=THREE.DoubleSide;const r=RECOLOR[c.material.name];if(r!==undefined)c.material.color.setHex(r)}
-    if(c.material.name==='glass'){c.material.transparent=true;c.material.opacity=0.28;c.material.depthWrite=false;c.castShadow=false}
-    c.material.roughness=Math.max(c.material.roughness??0.8,0.55);c.material.metalness=0;}});
-  const b=new THREE.Box3().setFromObject(o),cen=b.getCenter(new THREE.Vector3());
-  const w=new THREE.Group();o.position.sub(new THREE.Vector3(cen.x,b.min.y,cen.z));w.add(o);
-  w.userData={size:[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z]};ANIM[n]=g.animations;M[n]=w;
+const loadTxt=document.querySelector('#load > div');const failed=[];
+function b64(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
+function withTimeout(p,ms,n){return Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('zaman aşımı: '+n)),ms))])}
+function fallback(n){const w=new THREE.Group();w.userData={size:[1,1,1]};ANIM[n]=[];return w}
+async function loadOne([k,n]){
+  try{
+    const md=await withTimeout(import(`./m/${k}/${n}.js`),25000,n);
+    const g=await withTimeout(new Promise((ok,no)=>gl.parse(b64(md.default),`m/${k}/`,ok,no)),25000,n);
+    const o=g.scene;
+    o.traverse(c=>{if(c.isMesh){c.castShadow=c.receiveShadow=true;
+      if(k==='furniture'){c.material=c.material.clone();if(n==='wall'||n==='paneling'||n==='floorFull')c.material.side=THREE.DoubleSide;const r=RECOLOR[c.material.name];if(r!==undefined)c.material.color.setHex(r)}
+      if(c.material.name==='glass'){c.material.transparent=true;c.material.opacity=0.28;c.material.depthWrite=false;c.castShadow=false}
+      c.material.roughness=Math.max(c.material.roughness??0.8,0.55);c.material.metalness=0;}});
+    const b=new THREE.Box3().setFromObject(o),cen=b.getCenter(new THREE.Vector3());
+    const w=new THREE.Group();o.position.sub(new THREE.Vector3(cen.x,b.min.y,cen.z));w.add(o);
+    w.userData={size:[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z]};ANIM[n]=g.animations;M[n]=w;
+  }catch(e){console.error(n,e);failed.push(k+'/'+n+': '+(e&&e.message||e));M[n]=fallback(n)}
   bar.style.width=(++done/jobs.length*100)+'%';
-}).catch(e=>console.error(n,e))));
+}
+// aynı anda en fazla 6 model (telefon hafızası için)
+{let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<jobs.length)await loadOne(jobs[i++])}))}
+if(failed.length)console.warn('Yüklenemeyen modeller:',failed);
 
 const SZ=n=>{const a=M[n].userData.size;return {x:a[0],y:a[1],z:a[2]}};
 // put(ad, ölçek(sayı ya da [x,y,z]), x,y,z, yön derece, renk tonu)
