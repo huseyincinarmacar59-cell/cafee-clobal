@@ -80,12 +80,12 @@ body.cust #joy,body.cust #run{display:none!important}
 </style>
 </head>
 <body>
-<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.17</span></div></div></div>
+<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.18</span></div></div></div>
 <div id="hud"><button id="hudBtn" aria-label="Menü"><img src="logo.svg" alt="" width="30" height="30"><span>☰</span></button><div class="menu"><b class="brand"><img src="logo.svg" alt="" width="34" height="34">Paris Kafe</b>
-<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.17</span> · <span data-date>04.12.2026 19:50</span></div>
+<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.18</span> · <span data-date>04.12.2026 20:01</span></div>
 <p class="pc">WASD: yürü · Shift: koş · E: al/ver · Q: bırak · Fare: kamera</p>
 <p class="mob">Sol daire: yürü · AL/VER: etkileşim · Sağı sürükle: kamera</p>
-<div class="row"><button id="tpIn">Kafenin içi</button><button id="tpOut">Sokak</button><button id="custBtn">Karakter</button><button id="shopBtn">Mağaza</button></div></div></div>
+<div class="row"><button id="tpIn">Kafenin içi</button><button id="tpOut">Sokak</button><button id="custBtn">Karakter</button><button id="shopBtn">Mağaza</button><button id="codeBtn">Kod</button></div></div></div>
 <div id="cust" role="dialog" aria-label="Karakter oluştur"><h2 class="brand"><img src="logo.svg" alt="" width="34" height="34">Karakterini oluştur</h2>
 <div class="prow" style="margin:2px 0 4px"><button class="arr" id="cRotL" aria-label="Sola çevir">⟲</button><span style="font-size:12.5px;opacity:.85">Çevir (karakteri sürükle)</span><button class="arr" id="cRotR" aria-label="Sağa çevir">⟳</button></div><div id="cParts"></div><button class="chip" id="cRand" style="margin-top:8px"> Rastgele</button>
 <div class="lab">Aksesuar</div><div class="chips" id="cAcc"></div>
@@ -668,7 +668,7 @@ document.getElementById('cRand').onclick=()=>{const r=a=>a[(Math.random()*a.leng
   look.t=(Math.random()*CHARS.length)|0;look.tc=r(CLOTHC);look.p=(Math.random()*CHARS.length)|0;look.pc=r(CLOTHC);applyLook();custUI()};
 cNick.addEventListener('input',()=>{look.name=cNick.value.slice(0,14);drawTag()});
 document.getElementById('cGo').onclick=closeCust;document.getElementById('custBtn').onclick=openCust;
-document.getElementById('shopBtn').onclick=()=>openShop();
+document.getElementById('shopBtn').onclick=()=>openShop();document.getElementById('codeBtn').onclick=()=>openCode();
 {const hud=document.getElementById('hud');document.getElementById('hudBtn').onclick=()=>hud.classList.toggle('open');hud.querySelectorAll('.row button').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>hud.classList.remove('open'),50)));}
 
 // ================= KAFE OYUNU: sipariş ön tarafta, hazırlık arka odada =================
@@ -778,7 +778,8 @@ const LINES={'Latte':['Bir latte alabilir miyim? Üstüne güzel bir desen olsun
  'Çay':['Bir çay, tavşan kanı!','Çay var mı? İnce belli olsun.'],'Buzlu Çay':['Buzlu çay lütfen, şeftalili gibi!','Soğuk bir buzlu çay.'],'Limonata':['Ev yapımı limonata var mı?','Buz gibi bir limonata!']};
 const QX=[-1.3,0.0,1.3],QZ=CZ+1.25;
 let custId=0;const customers=[];let served=0,missed=0,money=0,tips=0,stars=[];
-function avail(){return Object.keys(MENU).filter(k=>MENU[k].d<=day&&(!MENU[k].u||hasU(MENU[k].u)))}
+let allRec=false,turbo=false;
+function avail(){return Object.keys(MENU).filter(k=>allRec||(MENU[k].d<=day&&(!MENU[k].u||hasU(MENU[k].u))))}
 function bubble(c){const cv=c.cv,g=cv.getContext('2d');g.clearRect(0,0,384,160);
   g.fillStyle='#fffaf0';g.beginPath();g.roundRect(6,6,372,118,26);g.fill();g.beginPath();g.moveTo(170,122);g.lineTo(192,150);g.lineTo(214,122);g.fill();
   g.fillStyle='#2a1d05';g.font='bold 40px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -939,8 +940,9 @@ function applyAct(a,d){d=d||{};
   else if(a==='sign'){setOpen(!shopOpen)}
   else if(a==='name'){setName(d.v)}
   else if(a==='buy'){if(net.role!=='guest')buyUpg(String(d.id||''))}
+  else if(a==='code'){if(net.role!=='guest')runCode(d.c)}
   updStockUI()}
-function doAct(a,d){if(a==='buy'&&net.role==='guest'){guestReq(a,d||{});return}applyAct(a,d);if(net.role==='guest')guestReq(a,d||{})}
+function doAct(a,d){if((a==='buy'||a==='code')&&net.role==='guest'){guestReq(a,d||{});return}applyAct(a,d);if(net.role==='guest')guestReq(a,d||{})}
 function setOpen(v){shopOpen=!!v;drawSign();if(net.role!=='guest'){if(shopOpen&&!dayOn&&!endEl.classList.contains('on'))startDay();else if(!shopOpen&&dayOn)say('Tabela KAPALI — son müşteriler gidince gün biter')}}
 function setName(v){shopName=String(v||'').replace(/[<>]/g,'').trim().slice(0,18);try{localStorage.setItem('pkShopName',shopName)}catch(e){}drawShopName();if(net.role==='host')writeSave()}
 
@@ -985,6 +987,36 @@ function openShop(){renderShop();shopEl.classList.add('on')}
 #shopDlg .it.own{opacity:.6}#shopDlg .ic{font-size:24px;width:32px;text-align:center}#shopDlg .it>div{flex:1}#shopDlg .it b{display:block;font-size:14.5px}#shopDlg .it small{font-size:12px;color:#5a4b34}
 #shopDlg button{border:0;border-radius:10px;font:800 14px system-ui;background:#1e5b45;color:#fff;min-height:40px;padding:0 12px;cursor:pointer}#shopDlg button:disabled{background:#cbbf a6;background:#c9bda4;color:#6b5f48}
 #shopDlg .close{width:100%;margin-top:6px;background:#e7dcc6;color:#1d2a22}`;document.head.appendChild(st)}
+
+// ---------- KOD YAZMA YERİ (hile kodları) ----------
+const CODES={
+ KAHVEPARASI:['1000₺ kasaya eklendi',()=>{bank+=1000}],
+ ZENGINABI:['10.000₺ kasaya eklendi',()=>{bank+=10000}],
+ SIFIRLA:['Kasa sıfırlandı (0₺)',()=>{bank=0}],
+ MAGAZABEDAVA:['Mağazadaki her şey açıldı',()=>{for(const it of SHOP)if(!UPG.includes(it.id))UPG.push(it.id);applyUpg()}],
+ HEPSIACIK:['Bütün tarifler açıldı (gün beklemeden)',()=>{allRec=true}],
+ DOLUDEPO:['Fincan, çekirdek ve süt dolduruldu',()=>{stock.c=cupMax();stock.b=stkMax();stock.m=stkMax();stock.s=0}],
+ TEMIZLIK:['Bütün kirli fincanlar yıkandı',()=>{dirty.forEach((d,i)=>dirtyMesh(i,false));stock.s=0;stock.c=cupMax()}],
+ SABIRTASI:['Müşteriler artık hiç sabırsızlanmıyor',()=>{relaxed=true}],
+ KAFEDOLU:['Kapıda 3 müşteri!',()=>{if(dayOn)for(let i=0;i<3;i++)spawnCustomer()}],
+ GUNATLA:['Bir sonraki güne geçildi',()=>{if(!dayOn){day++;document.getElementById('gDay').textContent='Gün '+day}}],
+ TURBO:['Turbo koşu açıldı/kapandı',null]};
+function runCode(c){const k=String(c||'').toLocaleUpperCase('tr').replace(/İ/g,'I').replace(/[^A-Z0-9]/g,'');const e=CODES[k];if(!e)return false;
+  if(e[1])e[1]();updStockUI();writeSave();say('Kod: '+e[0]);return true}
+const codeEl=document.createElement('div');codeEl.id='codeDlg';codeEl.innerHTML=`<div class="card"><h3>Kod yaz</h3><p>Hile kodunu yaz ve Gir'e bas.</p><input id="cdIn" maxlength="20" placeholder="KOD" autocomplete="off" autocapitalize="characters"><p id="cdMsg"></p><div class="row"><button id="cdCancel" class="alt">Kapat</button><button id="cdOk">Gir</button></div></div>`;document.body.appendChild(codeEl);
+{const st=document.createElement('style');st.textContent=`#codeDlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,25,20,.5);z-index:9}#codeDlg.on{display:grid}
+#codeDlg .card{background:#1d2420;color:#f4ecd8;border-radius:18px;padding:18px 20px;width:min(340px,calc(100vw - 28px));box-shadow:0 12px 40px rgba(0,0,0,.4)}#codeDlg h3{margin:0 0 4px}#codeDlg p{margin:0 0 10px;font-size:13px;opacity:.8}
+#codeDlg input{width:100%;box-sizing:border-box;font:700 20px ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;padding:11px 12px;border-radius:12px;border:1px solid #3d4a43;background:#0f1412;color:#7fe0a4}
+#cdMsg{min-height:18px;margin-top:8px!important;font-weight:700}#codeDlg .row{display:flex;gap:8px}#codeDlg button{flex:1;min-height:46px;border:0;border-radius:12px;font:800 15px system-ui;background:#1e5b45;color:#fff;cursor:pointer}#codeDlg button.alt{background:#3d4a43}`;document.head.appendChild(st)}
+function openCode(){codeEl.classList.add('on');nameOn=true;const i=document.getElementById('cdIn');i.value='';document.getElementById('cdMsg').textContent='';setTimeout(()=>i.focus(),50)}
+function closeCode(){codeEl.classList.remove('on');nameOn=false;document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}
+document.getElementById('cdCancel').onclick=closeCode;
+document.getElementById('cdOk').onclick=()=>{const v=document.getElementById('cdIn').value,m=document.getElementById('cdMsg');const k=String(v).toLocaleUpperCase('tr').replace(/İ/g,'I').replace(/[^A-Z0-9]/g,'');
+  if(!CODES[k]){m.style.color='#ff9b8a';m.textContent='Geçersiz kod';return}
+  if(k==='TURBO'){turbo=!turbo;m.style.color='#7fe0a4';m.textContent=turbo?'Turbo koşu açık':'Turbo koşu kapalı';return}
+  if(k==='HEPSIACIK')allRec=true;
+  doAct('code',{c:k});m.style.color='#7fe0a4';m.textContent=CODES[k][0];document.getElementById('cdIn').value=''};
+document.getElementById('cdIn').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('cdOk').click();if(e.key==='Escape')closeCode()});
 // kapıdaki AÇIK/KAPALI tabelası (iki yüzlü)
 const opCv=document.createElement('canvas');opCv.width=256;opCv.height=128;const opTx=new THREE.CanvasTexture(opCv);opTx.colorSpace=THREE.SRGBColorSpace;
 for(const [z,ry] of [[FRONT+0.02,0],[FRONT-0.32,Math.PI]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.31),new THREE.MeshBasicMaterial({map:opTx}));m.position.set(SIGNP.x,IN+1.55,z);m.rotation.y=ry;scene.add(m)}
@@ -1263,7 +1295,7 @@ function updRemote(dt){for(const r of Object.values(remotes)){r.g.position.lerp(
 function hostHandle(req){let ok=false;
   if(req.a==='take'){ok=takeOrder()}
   else if(req.a==='serve'&&req.h){const h=req.h;if(h&&(h.type==='cup'&&Array.isArray(h.steps)||h.type==='pastry'))ok=serveHand(h)}
-  else if(['use','refill','pick','wash','sink','sign','name','buy'].includes(req.a)){applyAct(req.a,req.h&&typeof req.h==='object'?req.h:{});ok=true}
+  else if(['use','refill','pick','wash','sink','sign','name','buy','code'].includes(req.a)){applyAct(req.a,req.h&&typeof req.h==='object'?req.h:{});ok=true}
   pub('r/'+net.code+'/ack/'+req.from,{s:req.s,ok,a:req.a})}
 function hostMsg(t){net.msgSeq++;net.msg={s:net.msgSeq,t:String(t).slice(0,140)}}
 // misafir: host durumunu uygula
@@ -1312,7 +1344,7 @@ function frame(){
   const mag=(custOpen||brewing||miniOn)?0:Math.min(1,Math.hypot(f,s));const run=keys.ShiftLeft||keys.ShiftRight||runBtn;
   const p=player.position;
   if(mag>0.1){
-    const sp=(run?5.6:2.4)*dt,ang=yaw+Math.PI-Math.atan2(s,f);
+    const sp=(run?5.6:2.4)*dt*(turbo?2:1),ang=yaw+Math.PI-Math.atan2(s,f);
     const vx=Math.sin(ang)*sp*mag,vz=Math.cos(ang)*sp*mag;
     if(!blocked(p.x+vx,p.z))p.x+=vx;if(!blocked(p.x,p.z+vz))p.z+=vz;
     let d=ang-player.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));player.rotation.y+=d*Math.min(1,dt*12);
