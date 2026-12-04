@@ -80,9 +80,9 @@ body.cust #joy,body.cust #run{display:none!important}
 </style>
 </head>
 <body>
-<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.20</span></div></div></div>
+<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.21</span></div></div></div>
 <div id="hud"><button id="hudBtn" aria-label="Menü"><img src="logo.svg" alt="" width="30" height="30"><span>☰</span></button><div class="menu"><b class="brand"><img src="logo.svg" alt="" width="34" height="34">Paris Kafe</b>
-<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.20</span> · <span data-date>04.12.2026 20:14</span></div>
+<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.21</span> · <span data-date>04.12.2026 20:18</span></div>
 <p class="pc">WASD: yürü · Shift: koş · E: al/ver · Q: bırak · Fare: kamera</p>
 <p class="mob">Sol daire: yürü · AL/VER: etkileşim · Sağı sürükle: kamera</p>
 <div class="row"><button id="tpIn">Kafenin içi</button><button id="tpOut">Sokak</button><button id="custBtn">Karakter</button><button id="shopBtn">Mağaza</button><button id="codeBtn">Kod</button></div></div></div>
@@ -321,14 +321,14 @@ box(X0,4.1,CZ-0.45,CZ+0.55);box(X0,0.6,ZB,ZB+1.25);
 const board=(g,cv)=>{g.strokeStyle='#d8cbb0';g.lineWidth=10;g.strokeRect(14,14,cv.width-28,cv.height-28)};
 // menü panoları: kasanın tam üstünde, siyah tahta + altın çerçeve (Starbucks tarzı üçlü pano)
 const mboard=(g,cv)=>{g.fillStyle='#14181a';g.fillRect(0,0,cv.width,cv.height);g.strokeStyle='#c9a54a';g.lineWidth=12;g.strokeRect(10,10,cv.width-20,cv.height-20);g.strokeStyle='rgba(201,165,74,.35)';g.lineWidth=3;g.strokeRect(30,30,cv.width-60,cv.height-60)};
-label('KAHVELER\nFiltre Kahve ........ 60₺\nAmericano ......... 75₺\nLatte ................. 85₺\nCappuccino ........ 85₺',2.15,1.45,'#14181a','#f1e6cf','bold 54px Georgia,serif',-3.55,IN+2.35,ZB+0.42,0,mboard);
-{const m=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.45),new THREE.MeshStandardMaterial({map:midTx,roughness:.7}));m.position.set(-1.3,IN+2.35,ZB+0.42);scene.add(m)}
+label('KAHVELER\nFiltre Kahve ........ 60₺\nAmericano ......... 75₺\nLatte ................. 85₺\nCappuccino ........ 85₺',2.15,1.45,'#14181a','#f1e6cf','bold 54px Georgia,serif',-3.55,IN+2.35,ZB+0.47,0,mboard);
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.45),new THREE.MeshStandardMaterial({map:midTx,roughness:.7}));m.position.set(-1.3,IN+2.35,ZB+0.47);scene.add(m)}
 drawShopName();
-label('SOĞUKLAR\nIce Latte ............ 95₺\nFrappe .............. 110₺\nTATLILAR\nKruvasan 50₺ · Muffin 45₺',2.15,1.45,'#14181a','#f1e6cf','bold 50px Georgia,serif',0.95,IN+2.35,ZB+0.42,0,mboard);
-label('YENİ · Gün 6+\nEspresso 50₺ · Macchiato 80₺\nIced Americano ...... 85₺\nMocha .................. 100₺\nKaramel Macchiato 105₺\nSıcak Çikolata ....... 70₺',1.9,1.45,'#14181a','#f1e6cf','bold 46px Georgia,serif',3.15,IN+2.35,ZB+0.42,0,mboard);
+label('SOĞUKLAR\nIce Latte ............ 95₺\nFrappe .............. 110₺\nTATLILAR\nKruvasan 50₺ · Muffin 45₺',2.15,1.45,'#14181a','#f1e6cf','bold 50px Georgia,serif',0.95,IN+2.35,ZB+0.47,0,mboard);
+label('YENİ · Gün 6+\nEspresso 50₺ · Macchiato 80₺\nIced Americano ...... 85₺\nMocha .................. 100₺\nKaramel Macchiato 105₺\nSıcak Çikolata ....... 70₺',1.9,1.45,'#14181a','#f1e6cf','bold 46px Georgia,serif',3.15,IN+2.35,ZB+0.47,0,mboard);
 // sipariş durumu panosu (teslim noktasının yanında, canlı güncellenir)
 const stCv=document.createElement('canvas');stCv.width=768;stCv.height=512;const stTx=new THREE.CanvasTexture(stCv);stTx.colorSpace=THREE.SRGBColorSpace;
-{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.0),new THREE.MeshBasicMaterial({map:stTx}));m.position.set(X0+0.58,IN+2.25,CZ+0.9);m.rotation.y=Math.PI/2;scene.add(m)}
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.0),new THREE.MeshBasicMaterial({map:stTx}));m.position.set(X0+0.66,IN+2.25,CZ+0.9);m.rotation.y=Math.PI/2;scene.add(m)}
 function drawStatus(prep,ready){const g=stCv.getContext('2d');g.fillStyle='#101412';g.fillRect(0,0,768,512);g.strokeStyle='#c9a54a';g.lineWidth=10;g.strokeRect(5,5,758,502);
   g.fillStyle='#e9b44c';g.font='bold 54px system-ui,sans-serif';g.textAlign='center';g.fillText('SİPARİŞ DURUMU',384,72);
   g.font='bold 40px system-ui,sans-serif';g.fillStyle='#f1e6cf';g.fillText('Hazırlanıyor',200,140);g.fillStyle='#7fe0a4';g.fillText('Hazır',580,140);
@@ -336,7 +336,7 @@ function drawStatus(prep,ready){const g=stCv.getContext('2d');g.fillStyle='#1014
   prep.slice(0,6).forEach((n,i)=>{g.fillStyle='#f1e6cf';g.fillText(n,200,200+i*48)});ready.slice(0,6).forEach((n,i)=>{g.fillStyle='#7fe0a4';g.fillText(n,580,200+i*48)});stTx.needsUpdate=true}
 drawStatus([],[]);
 label('HAZIR ✓',1.0,0.32,'#1e5b45','#f4ecd8','bold 80px system-ui,sans-serif',-5.7,TOP+0.55,CZ+0.47,0);
-label('PERSONEL',1.4,0.35,'#1e5b45','#f4ecd8','bold 70px system-ui,sans-serif',X0+4.5*PW,IN+SH-0.25,ZB+0.37,0);
+label('PERSONEL',1.4,0.35,'#1e5b45','#f4ecd8','bold 70px system-ui,sans-serif',X0+4.5*PW,IN+SH-0.25,ZB+0.45,0);
 function sprite(txt,bg,w=1.3){const cv=document.createElement('canvas');cv.width=320;cv.height=96;
   const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(w,w*0.3,1);sp.renderOrder=8;
   sp.userData.cv=cv;sp.userData.tx=tx;setSprite(sp,txt,bg);return sp}
@@ -380,7 +380,7 @@ put('kitchenCabinet',FS,X0+1.0,IN,ZB-2.3,90);  // blender tezgâhı
 put('hoodModern',FS,X0+0.7,IN+2.35,ZB-1.25,90);
 // tarif panosu (arka duvar, hattın üstünde)
 label('TARİFLER  (soldan sağa sırayla)\nAmericano: Bardak · Öğüt · Espresso · Sıcak su   |   Filtre: Bardak · Öğüt · Filtre\nLatte: Bardak · Öğüt · Espresso · Süt · Latte art   |   Cappuccino: … · Süt · Kakao\nTürk Kahvesi: Bardak · Cezve (ocak)   |   Ice Latte: Bardak · Buz · Öğüt · Espresso · Soğuk süt\nFrappe: Bardak · Buz · Soğuk süt · Blender   |   Tatlı: Vitrin · Fırın',
-  7.6,1.6,'#1d2420','#efe6d3','bold 28px system-ui,sans-serif',-1.6,IN+2.45,BR+0.4,0,board);
+  7.6,1.6,'#1d2420','#efe6d3','bold 28px system-ui,sans-serif',-1.6,IN+2.45,BR+0.62,0,board);
 const BSTN=[
  // hazırlık hattı (arka duvar)
  {id:'bardak',name:'Temiz fincan',x:-5.75,z:BZ,m:[['mug',0.7,0,0],['mug',0.7,0.18,0.05],['cup-coffee',0.6,-0.18,0]]},
@@ -421,11 +421,11 @@ for(const [z,t] of [[ZB-3.7,0xb9874f],[ZB-4.75,0xe8e2d4]])for(const [y,dz] of [[
 // personel köşesi: dolaplar, askılık, pano (ön oda duvarının arka yüzü)
 put('bookcaseClosedDoors',FS,1.05,IN,ZB-0.85,180,0x8fa59a);
 put('coatRackStanding',FS,1.85,IN,ZB-0.85,0);
-label('PERSONEL\nKapıdaki tabelayı unutma!\nFincan bitmeden bulaşığı yıka',1.7,0.8,'#1e5b45','#f4ecd8','bold 40px system-ui,sans-serif',1.2,IN+2.55,ZB-0.55,180);
+label('PERSONEL\nKapıdaki tabelayı unutma!\nFincan bitmeden bulaşığı yıka',1.7,0.8,'#1e5b45','#f4ecd8','bold 40px system-ui,sans-serif',1.2,IN+2.3,ZB-0.62,180);
 label('GİZLİ KODLAR  (menü > Kod)\nPARA: KAHVEPARASI · ZENGINABI · SIFIRLA\nMAGAZABEDAVA · HEPSIACIK · DOLUDEPO\nTEMIZLIK · SABIRTASI · KAFEDOLU · GUNATLA\nEĞLENCE: SUPERZIPLA · TURBO · DEV · MINIK\nKOCAKAFA · DISKO · GECE · DANS\nHepsini kapat: NORMAL',
-  1.75,1.3,'#14181a','#7fe0a4','bold 30px ui-monospace,monospace',5.35,IN+1.85,ZB-0.55,180,board);
+  1.7,1.3,'#14181a','#7fe0a4','bold 30px ui-monospace,monospace',5.2,IN+1.85,ZB-0.62,180,board);
 label('YENİ TARİFLER (Gün 6+)\nEspresso: Bardak · Öğüt · Espresso\nMacchiato: Bardak · Öğüt · Espresso · Süt\nIced Americano: Bardak · Buz · Öğüt · Espresso · Sıcak su\nMocha: Bardak · Öğüt · Espresso · Çikolata · Süt · Latte art\nKaramel Macchiato: Bardak · Karamel · Öğüt · Espresso · Süt · Art\nSıcak Çikolata: Bardak · Çikolata · Süt',
-  3.0,1.25,'#1d2420','#efe6d3','bold 26px system-ui,sans-serif',-3.4,IN+2.3,ZB-0.55,180,board);
+  3.0,1.25,'#1d2420','#efe6d3','bold 26px system-ui,sans-serif',-3.4,IN+2.3,ZB-0.62,180,board);
 box(X0,2.65,BR,BZ+0.55);
 const PENDANTS=[],FADE=[];const putF=(...a)=>{const o=put(...a);FADE.push(o);return o};
 // ---------- oturma düzeni (Starbucks: pencere önü deri koltuklar, duvar boyu banket, ortak uzun masa, cam bar, ürün rafı) ----------
@@ -457,14 +457,14 @@ function art(x,z,ry,w,h,draw){const cv=document.createElement('canvas');cv.width
   g.fillStyle='#2b1d12';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#f3ead8';g.fillRect(22,22,cv.width-44,cv.height-44);draw(g,cv.width,cv.height);
   const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,roughness:.8}));
   m.position.set(x,IN+2.3,z);m.rotation.y=ry*Math.PI/180;scene.add(m)}
-art(X0+0.6,-18.65,90,1.0,1.3,(g,W,H)=>{g.strokeStyle='#1e5b45';g.lineWidth=10;g.beginPath();g.moveTo(W*0.2,H*0.85);g.bezierCurveTo(W*0.4,H*0.6,W*0.5,H*0.4,W*0.8,H*0.15);g.stroke();
+art(X0+0.66,-18.65,90,1.0,1.3,(g,W,H)=>{g.strokeStyle='#1e5b45';g.lineWidth=10;g.beginPath();g.moveTo(W*0.2,H*0.85);g.bezierCurveTo(W*0.4,H*0.6,W*0.5,H*0.4,W*0.8,H*0.15);g.stroke();
   for(let i=0;i<6;i++){const t=0.2+i*0.12,x=W*(0.25+t*0.6),y=H*(0.82-t*0.75);g.fillStyle='#2f7a52';g.beginPath();g.ellipse(x-30,y,34,14,-0.6,0,7);g.fill();g.fillStyle='#b8322a';g.beginPath();g.arc(x+18,y+12,13,0,7);g.fill()}});
-art(X0+0.6,-19.85,90,1.0,1.3,(g,W,H)=>{g.strokeStyle='#1d2420';g.lineWidth=7;g.beginPath();g.moveTo(W*0.5,H*0.12);g.lineTo(W*0.3,H*0.86);g.moveTo(W*0.5,H*0.12);g.lineTo(W*0.7,H*0.86);
+art(X0+0.66,-19.85,90,1.0,1.3,(g,W,H)=>{g.strokeStyle='#1d2420';g.lineWidth=7;g.beginPath();g.moveTo(W*0.5,H*0.12);g.lineTo(W*0.3,H*0.86);g.moveTo(W*0.5,H*0.12);g.lineTo(W*0.7,H*0.86);
   g.moveTo(W*0.38,H*0.5);g.lineTo(W*0.62,H*0.5);g.moveTo(W*0.34,H*0.68);g.lineTo(W*0.66,H*0.68);g.stroke();g.beginPath();g.arc(W*0.5,H*0.86,W*0.12,Math.PI,0);g.stroke();
   g.fillStyle='#1d2420';g.font='italic bold 44px Georgia,serif';g.textAlign='center';g.fillText('Paris',W/2,H*0.96)});
-art(X1-0.6,-16.4,-90,1.3,0.95,(g,W,H)=>{g.fillStyle='#1e5b45';g.fillRect(22,22,W-44,H-44);g.fillStyle='#e9b44c';g.font='bold 64px Georgia,serif';g.textAlign='center';g.fillText('CAFÉ',W/2,H*0.42);
+art(X1-0.66,-16.4,-90,1.3,0.95,(g,W,H)=>{g.fillStyle='#1e5b45';g.fillRect(22,22,W-44,H-44);g.fillStyle='#e9b44c';g.font='bold 64px Georgia,serif';g.textAlign='center';g.fillText('CAFÉ',W/2,H*0.42);
   g.fillStyle='#f3ead8';g.font='italic 40px Georgia,serif';g.fillText('depuis 2026',W/2,H*0.62);g.fillText('',W/2,H*0.85)});
-art(X1-0.6,-18.6,-90,1.3,0.95,(g,W,H)=>{g.fillStyle='#6b3d22';g.beginPath();g.ellipse(W/2,H*0.62,W*0.22,H*0.2,0,0,7);g.fill();g.fillStyle='#f3ead8';g.beginPath();g.ellipse(W/2,H*0.6,W*0.17,H*0.13,0,0,7);g.fill();
+art(X1-0.66,-18.6,-90,1.3,0.95,(g,W,H)=>{g.fillStyle='#6b3d22';g.beginPath();g.ellipse(W/2,H*0.62,W*0.22,H*0.2,0,0,7);g.fill();g.fillStyle='#f3ead8';g.beginPath();g.ellipse(W/2,H*0.6,W*0.17,H*0.13,0,0,7);g.fill();
   g.strokeStyle='#6b3d22';g.lineWidth=8;g.beginPath();g.moveTo(W*0.5,H*0.6);g.bezierCurveTo(W*0.42,H*0.5,W*0.58,H*0.48,W*0.5,H*0.66);g.stroke();
   for(const dx of [-40,0,40]){g.beginPath();g.moveTo(W/2+dx,H*0.36);g.bezierCurveTo(W/2+dx-20,H*0.28,W/2+dx+20,H*0.2,W/2+dx,H*0.1);g.stroke()}});
 // sarkıt lambalar + sıcak ışık
