@@ -80,9 +80,9 @@ body.cust #joy,body.cust #run{display:none!important}
 </style>
 </head>
 <body>
-<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.19</span></div></div></div>
+<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.20</span></div></div></div>
 <div id="hud"><button id="hudBtn" aria-label="Menü"><img src="logo.svg" alt="" width="30" height="30"><span>☰</span></button><div class="menu"><b class="brand"><img src="logo.svg" alt="" width="34" height="34">Paris Kafe</b>
-<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.19</span> · <span data-date>04.12.2026 20:11</span></div>
+<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.20</span> · <span data-date>04.12.2026 20:14</span></div>
 <p class="pc">WASD: yürü · Shift: koş · E: al/ver · Q: bırak · Fare: kamera</p>
 <p class="mob">Sol daire: yürü · AL/VER: etkileşim · Sağı sürükle: kamera</p>
 <div class="row"><button id="tpIn">Kafenin içi</button><button id="tpOut">Sokak</button><button id="custBtn">Karakter</button><button id="shopBtn">Mağaza</button><button id="codeBtn">Kod</button></div></div></div>
@@ -812,9 +812,9 @@ function sitOrLeave(c,cup){const free=SEATS.filter(t=>!t.occ);
   customers.forEach(k=>{if(k!==c&&isQ(k)){const s=slotOf(k);if(s!==k.slot){k.slot=s;k.path=[[QX[s],QZ]];if(k.state!=='enter'){k.moving=true;k.idle.stop();k.walk.reset().play()}}}})}
 function standUp(c){const t=c.seat;if(!t)return;t.occ=null;c.seat=null;if(c.sit)c.sit.stop();
   if(c.cup&&net.role!=='guest'){if(!dirty[t.spot])dirtyMesh(t.spot,true);else stock.s++;updStockUI()}
-  c.state='leave';c.o.position.y=IN;c.path=[[t.ax,t.az],[DX,t.az],[DX,FRONT-1.2],[DX,FRONT+1.5],[DX+(Math.random()<.5?-9:9),FRONT+2.5]];c.walk.reset().play();c.moving=true}
+  c.state='leave';c.leaveT=0;c.o.position.y=IN;c.path=[[t.ax,t.az],[DX,t.az],[DX,FRONT-1.2],[DX,FRONT+1.5],[DX+(Math.random()<.5?-9:9),FRONT+2.5]];c.walk.reset().play();c.moving=true}
 function route(c){const i=Math.min(slotOf(c),2);c.slot=i;c.path=[[DX,FRONT+1.2],[DX,FRONT-1.2],[DX,QZ+0.1],[QX[i],QZ]];}
-function leave(c){if(c.seat){c.seat.occ=null;c.seat=null}if(c.sit)c.sit.stop();c.state='leave';c.sp.visible=false;c.path=[[DX,QZ+0.3],[DX,FRONT-1.2],[DX,FRONT+1.5],[DX+(Math.random()<.5?-9:9),FRONT+2.5]];c.idle.stop();c.walk.reset().play();
+function leave(c){c.leaveT=0;if(c.seat){c.seat.occ=null;c.seat=null}if(c.sit)c.sit.stop();c.state='leave';c.sp.visible=false;c.path=[[DX,QZ+0.3],[DX,FRONT-1.2],[DX,FRONT+1.5],[DX+(Math.random()<.5?-9:9),FRONT+2.5]];c.idle.stop();c.walk.reset().play();
   customers.forEach(k=>{if(k!==c&&isQ(k)){const s=slotOf(k);if(s!==k.slot){k.slot=s;k.path=[[QX[s],QZ]];if(k.state!=='enter'){k.moving=true;k.idle.stop();k.walk.reset().play()}}}})}
 function updCustomers(dt){
   for(let i=customers.length-1;i>=0;i--){const c=customers[i];c.mx.update(dt);
@@ -827,6 +827,7 @@ function updCustomers(dt){
         if(c.state==='enter'){c.state='wait';c.sp.visible=true}}}
       else{const sp=1.6*dt;p.x+=dx/d*Math.min(sp,d);p.z+=dz/d*Math.min(sp,d);c.o.rotation.y=Math.atan2(dx,dz);p.y=p.z<FRONT?IN:BASE}}
     if(c.state==='sit')continue;
+    if(c.state==='leave'){c.leaveT=(c.leaveT||0)+dt;if(c.leaveT>25){scene.remove(c.o);customers.splice(i,1);continue}}
     if(c.state==='sit'){c.sitT-=dt;if(c.sitT<=0)standUp(c);continue}
     if(c.state==='wait'||c.state==='ordered'){if(!relaxed)c.pat-=dt*(c.slot===0?1:0.6);bubble(c);
       if(c.pat<=0){missed++;stars.push(1);say(c.name+' beklemekten sıkıldı ve gitti ');const ti=tickets.findIndex(t=>t.c===c);if(ti>=0)tickets.splice(ti,1);leave(c);renderTickets()}}
@@ -1114,7 +1115,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
 actBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(timing)stopTiming();else interact()});
 
 // ---------- gün ----------
-let day=1,dayOn=false,dayT=210,spawnT=2,relaxed=false;
+let day=1,dayOn=false,dayT=210,spawnT=2,relaxed=false,closeT=0;
 const DAYLEN=210;
 function startDay(){dayOn=true;dayT=DAYLEN;spawnT=2;served=0;missed=0;money=0;tips=0;stars=[];stock.c=cupMax();stock.b=stkMax();stock.m=stkMax();stock.s=0;dirty.forEach((d,i)=>dirtyMesh(i,false));updStockUI();if(!shopOpen){shopOpen=true;drawSign()}endEl.classList.remove('on');document.getElementById('gDay').textContent='Gün '+day;
   toast(day===1?'Dükkân AÇIK! Siparişi kasada al, arka odada hazırla ':day===2?'Yeni tarifler: Latte ve Cappuccino!':day===3?'Yeni tarifler: Ice Latte ve Frappe!':day===6?'Yeni kahveler geldi: Espresso, Macchiato, Iced Americano, Mocha, Karamel Macchiato, Sıcak Çikolata! ':'Gün '+day+' başladı!')}
@@ -1128,6 +1129,11 @@ function updGame(dt){
   dayT=Math.max(0,dayT-dt);spawnT-=dt;
   if(shopOpen&&spawnT<=0&&dayT>20){spawnCustomer();spawnT=(15+Math.random()*8)*(hasU('reklam')?0.8:1)*(hasU('teras')?0.85:1)}
   if(dayT<=0&&shopOpen){shopOpen=false;drawSign();say('Kapanış saati! Tabela KAPALI\'ya döndü')}
+  // kapanışta takılma olmasın: sipariş vermemiş olanlar hemen gider, siparişi olanlara 45 sn süre, sonra herkes çıkar
+  if(!shopOpen){closeT+=dt;
+    for(const c of customers){if(c.state==='enter'||c.state==='wait'){leave(c)}}
+    if(closeT>45){const left=customers.filter(c=>c.state!=='leave');if(left.length){left.forEach(c=>leave(c));tickets.length=0;renderTickets();say('Kapanış: son müşteriler de çıktı')}}}
+  else closeT=0;
   if(!shopOpen&&!customers.some(c=>c.state!=='leave'))endDay()
   const m=Math.floor(dayT/60),s=Math.floor(dayT%60);document.getElementById('gTime').textContent=dayT>0?`${m}:${String(s).padStart(2,'0')}`:'Kapanış';
   document.getElementById('gMoney').textContent=money+' ₺';
