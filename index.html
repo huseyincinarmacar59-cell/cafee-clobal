@@ -80,9 +80,9 @@ body.cust #joy,body.cust #run{display:none!important}
 </style>
 </head>
 <body>
-<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.18</span></div></div></div>
+<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.19</span></div></div></div>
 <div id="hud"><button id="hudBtn" aria-label="Menü"><img src="logo.svg" alt="" width="30" height="30"><span>☰</span></button><div class="menu"><b class="brand"><img src="logo.svg" alt="" width="34" height="34">Paris Kafe</b>
-<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.18</span> · <span data-date>04.12.2026 20:01</span></div>
+<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.19</span> · <span data-date>04.12.2026 20:11</span></div>
 <p class="pc">WASD: yürü · Shift: koş · E: al/ver · Q: bırak · Fare: kamera</p>
 <p class="mob">Sol daire: yürü · AL/VER: etkileşim · Sağı sürükle: kamera</p>
 <div class="row"><button id="tpIn">Kafenin içi</button><button id="tpOut">Sokak</button><button id="custBtn">Karakter</button><button id="shopBtn">Mağaza</button><button id="codeBtn">Kod</button></div></div></div>
@@ -422,6 +422,8 @@ for(const [z,t] of [[ZB-3.7,0xb9874f],[ZB-4.75,0xe8e2d4]])for(const [y,dz] of [[
 put('bookcaseClosedDoors',FS,1.05,IN,ZB-0.85,180,0x8fa59a);
 put('coatRackStanding',FS,1.85,IN,ZB-0.85,0);
 label('PERSONEL\nKapıdaki tabelayı unutma!\nFincan bitmeden bulaşığı yıka',1.7,0.8,'#1e5b45','#f4ecd8','bold 40px system-ui,sans-serif',1.2,IN+2.55,ZB-0.55,180);
+label('GİZLİ KODLAR  (menü > Kod)\nPARA: KAHVEPARASI · ZENGINABI · SIFIRLA\nMAGAZABEDAVA · HEPSIACIK · DOLUDEPO\nTEMIZLIK · SABIRTASI · KAFEDOLU · GUNATLA\nEĞLENCE: SUPERZIPLA · TURBO · DEV · MINIK\nKOCAKAFA · DISKO · GECE · DANS\nHepsini kapat: NORMAL',
+  1.75,1.3,'#14181a','#7fe0a4','bold 30px ui-monospace,monospace',5.35,IN+1.85,ZB-0.55,180,board);
 label('YENİ TARİFLER (Gün 6+)\nEspresso: Bardak · Öğüt · Espresso\nMacchiato: Bardak · Öğüt · Espresso · Süt\nIced Americano: Bardak · Buz · Öğüt · Espresso · Sıcak su\nMocha: Bardak · Öğüt · Espresso · Çikolata · Süt · Latte art\nKaramel Macchiato: Bardak · Karamel · Öğüt · Espresso · Süt · Art\nSıcak Çikolata: Bardak · Çikolata · Süt',
   3.0,1.25,'#1d2420','#efe6d3','bold 26px system-ui,sans-serif',-3.4,IN+2.3,ZB-0.55,180,board);
 box(X0,2.65,BR,BZ+0.55);
@@ -590,7 +592,7 @@ function applyLook(){
   if(P){player.remove(P);if(accObj&&accObj.parent)accObj.parent.remove(accObj);mixer.stopAllAction()}
   const n=CHARS[0];P=buildChar(look);P.scale.setScalar(1.45);P.position.set(0,0,0);P.rotation.set(0,0,0);player.add(P);
   mixer=new THREE.AnimationMixer(P.children[0]);const clip=k=>ANIM[n].find(a=>a.name===k);
-  act={idle:mixer.clipAction(clip('idle')),walk:mixer.clipAction(clip('walk')),run:mixer.clipAction(clip('sprint'))};cur=null;setAct(act.idle);
+  act={idle:mixer.clipAction(clip('idle')),walk:mixer.clipAction(clip('walk')),run:mixer.clipAction(clip('sprint')),dance:mixer.clipAction(clip('emote-yes')),jump:mixer.clipAction(clip('jump'))};cur=null;setAct(act.idle);try{applyFun()}catch(e){}
   const an=ACCS[look.acc];accObj=null;
   if(an){const head=P.getObjectByName('head');accObj=M[an].children[0].clone(true);accObj.position.set(0,0.125,0.11);head.add(accObj)}
   drawTag();try{localStorage.setItem('cafeLook',JSON.stringify(look))}catch(e){}
@@ -792,7 +794,7 @@ function spawnCustomer(force){
   const cv=document.createElement('canvas');cv.width=384;cv.height=160;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(0.85,0.35,1);sp.position.y=1.65;sp.renderOrder=9;sp.visible=false;o.add(sp);
   const menu=avail();const order=force||menu[(Math.random()*menu.length)|0];
-  const c={id:++custId,ci:CHARS.indexOf(n),o,mx,walk:a('walk'),idle:a('idle'),sit:a('sit'),cv,tx,sp,order,name:NAMES[(Math.random()*NAMES.length)|0],state:'enter',path:[],pat:hasU('koltuk')?120:95,patMax:hasU('koltuk')?120:95,slot:-1};
+  const c={id:++custId,n,ci:CHARS.indexOf(n),o,mx,walk:a('walk'),idle:a('idle'),sit:a('sit'),cv,tx,sp,order,name:NAMES[(Math.random()*NAMES.length)|0],state:'enter',path:[],pat:hasU('koltuk')?120:95,patMax:hasU('koltuk')?120:95,slot:-1};
   c.o.position.set(DX+(Math.random()-.5)*2,BASE,FRONT+3.5);c.walk.play();customers.push(c);route(c);
 }
 const isQ=k=>k.state==='enter'||k.state==='wait'||k.state==='ordered';
@@ -988,6 +990,32 @@ function openShop(){renderShop();shopEl.classList.add('on')}
 #shopDlg button{border:0;border-radius:10px;font:800 14px system-ui;background:#1e5b45;color:#fff;min-height:40px;padding:0 12px;cursor:pointer}#shopDlg button:disabled{background:#cbbf a6;background:#c9bda4;color:#6b5f48}
 #shopDlg .close{width:100%;margin-top:6px;background:#e7dcc6;color:#1d2a22}`;document.head.appendChild(st)}
 
+
+// ---------- EĞLENCE KODLARI (sadece yazanın ekranında) ----------
+const FUN={jump:false,size:1,head:1,dans:false,disko:false,gece:false};let jy=0,jvel=0;
+function doJump(){if(!FUN.jump||jy>0.01)return;jvel=13;jy=0.01}
+const jumpBtn=document.createElement('button');jumpBtn.id='jumpBtn';jumpBtn.textContent='ZIPLA';document.body.appendChild(jumpBtn);
+jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();doJump()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyJ')doJump()});
+{const st=document.createElement('style');st.textContent=`#jumpBtn{position:fixed;right:calc(130px + env(safe-area-inset-right));bottom:calc(46px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;border:0;background:#c73b32;color:#fff;font:900 15px system-ui;display:none;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.3)}#jumpBtn.on{display:block}`;document.head.appendChild(st)}
+const PLIGHTS=[];let disT=0;
+function applyFun(){if(typeof P==='undefined'||!P)return;P.scale.setScalar(1.45*FUN.size);const h=P.getObjectByName('head');if(h)h.scale.setScalar(FUN.head);
+  jumpBtn.classList.toggle('on',FUN.jump);
+  if(!PLIGHTS.length)scene.traverse(o=>{if(o.isPointLight)PLIGHTS.push(o)});
+  if(!FUN.disko)PLIGHTS.forEach(l=>l.color.set(0xffc98a));
+  scene.background.set(FUN.gece?0x101828:SKY);scene.fog.color.set(FUN.gece?0x101828:SKY);hemi.intensity=FUN.gece?0.35:1.5;sun.intensity=FUN.gece?0.25:2.6}
+function funFrame(dt){if(FUN.disko){disT+=dt;PLIGHTS.forEach((l,i)=>l.color.setHSL((disT*0.4+i*0.13)%1,1,0.55))}
+  if(FUN.dans)for(const c of customers){if((c.state==='wait'||c.state==='ordered')&&!c.moving&&c.n){if(!c.dance){const cl=ANIM[c.n].find(a=>a.name==='emote-yes');if(cl){c.dance=c.mx.clipAction(cl);c.idle.stop();c.dance.play()}}}else if(c.dance&&(c.state==='leave'||c.state==='toSeat')){c.dance.stop();c.dance=null}}
+  if(!FUN.dans)for(const c of customers)if(c.dance){c.dance.stop();c.dance=null;if(c.state==='wait'||c.state==='ordered')c.idle.reset().play()}}
+const FUNCODES={
+ SUPERZIPLA:()=>{FUN.jump=!FUN.jump;return FUN.jump?'Süper zıplama açık (J tuşu / ZIPLA butonu)':'Süper zıplama kapandı'},
+ DEV:()=>{FUN.size=FUN.size===2.2?1:2.2;return FUN.size>1?'Dev oldun!':'Normal boya döndün'},
+ MINIK:()=>{FUN.size=FUN.size===0.45?1:0.45;return FUN.size<1?'Minicik oldun!':'Normal boya döndün'},
+ KOCAKAFA:()=>{FUN.head=FUN.head===2.2?1:2.2;return FUN.head>1?'Koca kafa!':'Kafa normale döndü'},
+ DISKO:()=>{FUN.disko=!FUN.disko;return FUN.disko?'Disko ışıkları açık':'Disko bitti'},
+ GECE:()=>{FUN.gece=!FUN.gece;return FUN.gece?'Gece oldu':'Sabah oldu'},
+ DANS:()=>{FUN.dans=!FUN.dans;return FUN.dans?'Herkes dans ediyor!':'Dans bitti'},
+ NORMAL:()=>{Object.assign(FUN,{jump:false,size:1,head:1,dans:false,disko:false,gece:false});turbo=false;return 'Bütün eğlence kodları kapandı'}};
 // ---------- KOD YAZMA YERİ (hile kodları) ----------
 const CODES={
  KAHVEPARASI:['1000₺ kasaya eklendi',()=>{bank+=1000}],
@@ -1003,7 +1031,7 @@ const CODES={
  TURBO:['Turbo koşu açıldı/kapandı',null]};
 function runCode(c){const k=String(c||'').toLocaleUpperCase('tr').replace(/İ/g,'I').replace(/[^A-Z0-9]/g,'');const e=CODES[k];if(!e)return false;
   if(e[1])e[1]();updStockUI();writeSave();say('Kod: '+e[0]);return true}
-const codeEl=document.createElement('div');codeEl.id='codeDlg';codeEl.innerHTML=`<div class="card"><h3>Kod yaz</h3><p>Hile kodunu yaz ve Gir'e bas.</p><input id="cdIn" maxlength="20" placeholder="KOD" autocomplete="off" autocapitalize="characters"><p id="cdMsg"></p><div class="row"><button id="cdCancel" class="alt">Kapat</button><button id="cdOk">Gir</button></div></div>`;document.body.appendChild(codeEl);
+const codeEl=document.createElement('div');codeEl.id='codeDlg';codeEl.innerHTML=`<div class="card"><h3>Kod yaz</h3><p>Kodu yaz ve Gir'e bas. Bütün kodlar arka odada, personel kapısının yanındaki panoda yazıyor.</p><input id="cdIn" maxlength="20" placeholder="KOD" autocomplete="off" autocapitalize="characters"><p id="cdMsg"></p><div class="row"><button id="cdCancel" class="alt">Kapat</button><button id="cdOk">Gir</button></div></div>`;document.body.appendChild(codeEl);
 {const st=document.createElement('style');st.textContent=`#codeDlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,25,20,.5);z-index:9}#codeDlg.on{display:grid}
 #codeDlg .card{background:#1d2420;color:#f4ecd8;border-radius:18px;padding:18px 20px;width:min(340px,calc(100vw - 28px));box-shadow:0 12px 40px rgba(0,0,0,.4)}#codeDlg h3{margin:0 0 4px}#codeDlg p{margin:0 0 10px;font-size:13px;opacity:.8}
 #codeDlg input{width:100%;box-sizing:border-box;font:700 20px ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;padding:11px 12px;border-radius:12px;border:1px solid #3d4a43;background:#0f1412;color:#7fe0a4}
@@ -1012,6 +1040,7 @@ function openCode(){codeEl.classList.add('on');nameOn=true;const i=document.getE
 function closeCode(){codeEl.classList.remove('on');nameOn=false;document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}
 document.getElementById('cdCancel').onclick=closeCode;
 document.getElementById('cdOk').onclick=()=>{const v=document.getElementById('cdIn').value,m=document.getElementById('cdMsg');const k=String(v).toLocaleUpperCase('tr').replace(/İ/g,'I').replace(/[^A-Z0-9]/g,'');
+  if(FUNCODES[k]){const r=FUNCODES[k]();applyFun();m.style.color='#7fe0a4';m.textContent=r;document.getElementById('cdIn').value='';return}
   if(!CODES[k]){m.style.color='#ff9b8a';m.textContent='Geçersiz kod';return}
   if(k==='TURBO'){turbo=!turbo;m.style.color='#7fe0a4';m.textContent=turbo?'Turbo koşu açık':'Turbo koşu kapalı';return}
   if(k==='HEPSIACIK')allRec=true;
@@ -1349,10 +1378,13 @@ function frame(){
     if(!blocked(p.x+vx,p.z))p.x+=vx;if(!blocked(p.x,p.z+vz))p.z+=vz;
     let d=ang-player.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));player.rotation.y+=d*Math.min(1,dt*12);
     setAct(run?act.run:act.walk);
-  }else setAct(act.idle);
+  }else setAct(FUN.dans?act.dance:act.idle);
   const inside=p.z<FRONT-0.3;
   p.y=inside?IN:(Math.abs(p.z-SC)>RW?BASE:0);
-  mixer.update(dt);wMix.update(dt);updDoors(dt);gameFrame(dt);
+  // süper zıplama
+  if(jy>0||jvel>0){jvel-=24*dt;jy=Math.max(0,jy+jvel*dt);if(inside)jy=Math.min(jy,Math.max(0.3,SH-1.2*FUN.size));if(jy===0)jvel=0;if(jy>0.05)setAct(act.jump)}
+  p.y+=jy;
+  mixer.update(dt);wMix.update(dt);updDoors(dt);funFrame(dt);gameFrame(dt);
   // kapı
 
   // hareketli arabalar, yaya
