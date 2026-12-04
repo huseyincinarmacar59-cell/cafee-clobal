@@ -80,9 +80,9 @@ body.cust #joy,body.cust #run{display:none!important}
 </style>
 </head>
 <body>
-<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.14</span></div></div></div>
+<div id="load"><div><img src="logo.svg" alt="Paris Kafe" width="190" height="190" style="display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35))">Paris yükleniyor…<div id="bar"><i></i></div><div style="font-size:12px;opacity:.6;margin-top:10px">Sürüm <span data-ver>1.15</span></div></div></div>
 <div id="hud"><button id="hudBtn" aria-label="Menü"><img src="logo.svg" alt="" width="30" height="30"><span>☰</span></button><div class="menu"><b class="brand"><img src="logo.svg" alt="" width="34" height="34">Paris Kafe</b>
-<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.14</span> · <span data-date>04.12.2026 19:00</span></div>
+<div id="ver" style="font-size:11.5px;opacity:.7;margin-top:2px">Sürüm <span data-ver>1.15</span> · <span data-date>04.12.2026 19:35</span></div>
 <p class="pc">WASD: yürü · Shift: koş · E: al/ver · Q: bırak · Fare: kamera</p>
 <p class="mob">Sol daire: yürü · AL/VER: etkileşim · Sağı sürükle: kamera</p>
 <div class="row"><button id="tpIn">Kafenin içi</button><button id="tpOut">Sokak</button><button id="custBtn">Karakter</button></div></div></div>
@@ -130,7 +130,7 @@ const LIST={
  'modular-buildings':'door-brown-glass door-brown-window window-brown-large window-brown-wide building-window-balcony building-windows building-window-wide building-block roof-flat-top detail-ac-a roof-slanted roof-slanted-window roof-slanted-flat building-windows-sills building-window-large-middle building-door-window building-window-awnings building-window-door-window roof-flat-awning-a',
  'mini-market':'wall cash-register display-bread column freezer',
  'furniture':'floorFull wall paneling kitchenBar kitchenBarEnd kitchenCabinet kitchenCabinetUpper kitchenCoffeeMachine kitchenBlender kitchenFridge kitchenStoveElectric kitchenSink trashcan loungeChair loungeSofa chairModernCushion tableRound tableCoffee rugRound lampSquareCeiling lampRoundFloor stoolBarSquare bookcaseOpen pottedPlant plantSmall1 table benchCushion stoolBar loungeDesignChair lampWall books rugRectangle plantSmall2 plantSmall3 chairRounded bookcaseOpenLow kitchenStove cardboardBoxClosed cardboardBoxOpen bookcaseClosedDoors coatRackStanding hoodModern',
- 'food':'cup-coffee croissant muffin frappe cup-saucer pepper-mill pot carton shaker-salt mug',
+ 'food':'cup-coffee croissant muffin frappe cup-saucer pepper-mill pot carton shaker-salt mug chocolate honey',
  'car':'sedan taxi suv hatchback-sports van',
  'city-roads':'road-straight tile-high light-curved',
  'city-suburban':'planter',
@@ -325,6 +325,7 @@ label('KAHVELER\nFiltre Kahve ........ 60₺\nAmericano ......... 75₺\nLatte .
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.45),new THREE.MeshStandardMaterial({map:midTx,roughness:.7}));m.position.set(-1.3,IN+2.35,ZB+0.42);scene.add(m)}
 drawShopName();
 label('SOĞUKLAR\nIce Latte ............ 95₺\nFrappe .............. 110₺\nTATLILAR\nKruvasan 50₺ · Muffin 45₺',2.15,1.45,'#14181a','#f1e6cf','bold 50px Georgia,serif',0.95,IN+2.35,ZB+0.42,0,mboard);
+label('YENİ · Gün 6+\nEspresso 50₺ · Macchiato 80₺\nIced Americano ...... 85₺\nMocha .................. 100₺\nKaramel Macchiato 105₺\nSıcak Çikolata ....... 70₺',1.9,1.45,'#14181a','#f1e6cf','bold 46px Georgia,serif',3.15,IN+2.35,ZB+0.42,0,mboard);
 // sipariş durumu panosu (teslim noktasının yanında, canlı güncellenir)
 const stCv=document.createElement('canvas');stCv.width=768;stCv.height=512;const stTx=new THREE.CanvasTexture(stCv);stTx.colorSpace=THREE.SRGBColorSpace;
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.0),new THREE.MeshBasicMaterial({map:stTx}));m.position.set(X0+0.58,IN+2.25,CZ+0.9);m.rotation.y=Math.PI/2;scene.add(m)}
@@ -401,20 +402,26 @@ const BSTN=[
  {id:'bulasik',name:'Bulaşık',x:X1-0.95,z:ZB-2.6,side:true,right:true,floor:true,m:[['kitchenSink',FS,0,0]],t:2.2},
  {id:'depo_cek',name:'Depo: Çekirdek',x:X1-0.9,z:ZB-3.7,side:true,right:true,floor:true,m:[['bookcaseOpen',FS,0,0]]},
  {id:'depo_sut',name:'Depo: Süt',x:X1-0.9,z:ZB-4.75,side:true,right:true,floor:true,m:[['bookcaseOpen',FS,0,0]]},
+ // kapı duvarı: tatlandırıcı tezgâhı (Gün 6 tarifleri)
+ {id:'cikolata',name:'Çikolata',x:-3.15,z:ZB-1.05,back:true,m:[['chocolate',1.4,-0.1,0],['mug',0.6,0.25,0]],t:0.8},
+ {id:'karamel',name:'Karamel',x:-2.1,z:ZB-1.05,back:true,m:[['honey',1.3,0,0]],t:0.8},
 ];
-for(const s of BSTN){const y=s.floor?IN:KT;const ry=s.side?(s.right?-90:90):0,sg=s.right?-1:1;
-  for(const [n,sc,dx,dz] of s.m){const o=put(n,sc,s.x+(s.side?dz*sg:dx),y,s.z+(s.side?dx*sg:dz),ry,s.tint);}
+for(const s of BSTN){const y=s.floor?IN:KT;const ry=s.side?(s.right?-90:90):(s.back?180:0),sg=s.right?-1:1,bk=s.back?-1:1;
+  if(s.back)put('kitchenCabinet',FS,s.x,IN,s.z,180);
+  for(const [n,sc,dx,dz] of s.m){const o=put(n,sc,s.x+(s.side?dz*sg:dx*bk),y,s.z+(s.side?dx*sg:dz*bk),ry,s.tint);}
   // kullanım noktası: oyuncunun duracağı yer
-  s.ux=s.side?s.x+(s.right?-1.1:1.1):s.x;s.uz=s.side?s.z:s.z+1.05;
+  s.ux=s.side?s.x+(s.right?-1.1:1.1):s.x;s.uz=s.side?s.z:s.back?s.z-1.05:s.z+1.05;
   const top=s.floor?IN+SZ(s.m[0][0]).y*s.m[0][1]:KT+0.5;
   const sp=sprite(s.name,'rgba(30,91,69,.9)',0.78);s.sp=sp;sp.position.set(s.x,top+0.45,s.z);scene.add(sp)}
 // cezve ocağın üstünde, depoda kutular
 put('pot',0.6,X0+1.0,IN+SZ('kitchenStoveElectric').y*FS,ZB-1.25,0);
 for(const [z,t] of [[ZB-3.7,0xb9874f],[ZB-4.75,0xe8e2d4]])for(const [y,dz] of [[0.05,-0.22],[0.05,0.22],[0.98,0],[1.48,-0.2]])put('cardboardBoxClosed',FS*0.75,X1-0.9,IN+y*FS,z+dz,90,t);
 // personel köşesi: dolaplar, askılık, pano (ön oda duvarının arka yüzü)
-put('bookcaseClosedDoors',FS,-2.9,IN,ZB-0.85,180,0x8fa59a);put('bookcaseClosedDoors',FS,-1.95,IN,ZB-0.85,180,0x8fa59a);
-put('coatRackStanding',FS,-0.9,IN,ZB-0.85,0);
-label('PERSONEL\nKapıdaki tabelayı unutma!\nFincan bitmeden bulaşığı yıka',1.7,0.8,'#1e5b45','#f4ecd8','bold 40px system-ui,sans-serif',0.35,IN+1.75,ZB-0.55,180);
+put('bookcaseClosedDoors',FS,-0.3,IN,ZB-0.85,180,0x8fa59a);put('bookcaseClosedDoors',FS,0.65,IN,ZB-0.85,180,0x8fa59a);
+put('coatRackStanding',FS,1.55,IN,ZB-0.85,0);
+label('PERSONEL\nKapıdaki tabelayı unutma!\nFincan bitmeden bulaşığı yıka',1.7,0.8,'#1e5b45','#f4ecd8','bold 40px system-ui,sans-serif',0.2,IN+2.55,ZB-0.55,180);
+label('YENİ TARİFLER (Gün 6+)\nEspresso: Bardak · Öğüt · Espresso\nMacchiato: Bardak · Öğüt · Espresso · Süt\nIced Americano: Bardak · Buz · Öğüt · Espresso · Sıcak su\nMocha: Bardak · Öğüt · Espresso · Çikolata · Süt · Latte art\nKaramel Macchiato: Bardak · Karamel · Öğüt · Espresso · Süt · Art\nSıcak Çikolata: Bardak · Çikolata · Süt',
+  3.0,1.25,'#1d2420','#efe6d3','bold 26px system-ui,sans-serif',-3.4,IN+2.3,ZB-0.55,180,board);
 box(X0,2.65,BR,BZ+0.55);
 const PENDANTS=[],FADE=[];const putF=(...a)=>{const o=put(...a);FADE.push(o);return o};
 // ---------- oturma düzeni (Starbucks: pencere önü deri koltuklar, duvar boyu banket, ortak uzun masa, cam bar, ürün rafı) ----------
@@ -662,7 +669,7 @@ document.getElementById('cGo').onclick=closeCust;document.getElementById('custBt
 {const hud=document.getElementById('hud');document.getElementById('hudBtn').onclick=()=>hud.classList.toggle('open');hud.querySelectorAll('.row button').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>hud.classList.remove('open'),50)));}
 
 // ================= KAFE OYUNU: sipariş ön tarafta, hazırlık arka odada =================
-const TOK={firin:'Fırın',bardak:'Bardak',ogut:'Öğüt',espresso:'Espresso',filtre:'Filtre',su:'Sıcak su',sut:'Süt köpürt',kakao:'Kakao',art:'Latte art',cezve:'Cezve',buz:'Buz',sogutsut:'Soğuk süt',blender:'Blender'};
+const TOK={firin:'Fırın',cikolata:'Çikolata',karamel:'Karamel',bardak:'Bardak',ogut:'Öğüt',espresso:'Espresso',filtre:'Filtre',su:'Sıcak su',sut:'Süt köpürt',kakao:'Kakao',art:'Latte art',cezve:'Cezve',buz:'Buz',sogutsut:'Soğuk süt',blender:'Blender'};
 const MENU={
  'Filtre Kahve':{p:60,r:['bardak','ogut','filtre'],d:1},
  'Americano':{p:75,r:['bardak','ogut','espresso','su'],d:1},
@@ -672,7 +679,14 @@ const MENU={
  'Latte':{p:85,r:['bardak','ogut','espresso','sut','art'],d:2},
  'Cappuccino':{p:85,r:['bardak','ogut','espresso','sut','kakao'],d:2},
  'Ice Latte':{p:95,r:['bardak','buz','ogut','espresso','sogutsut'],d:3},
- 'Frappe':{p:110,r:['bardak','buz','sogutsut','blender'],d:3}};
+ 'Frappe':{p:110,r:['bardak','buz','sogutsut','blender'],d:3},
+ // Gün 6'dan itibaren yeni kahveler
+ 'Espresso':{p:50,r:['bardak','ogut','espresso'],d:6},
+ 'Macchiato':{p:80,r:['bardak','ogut','espresso','sut'],d:6},
+ 'Iced Americano':{p:85,r:['bardak','buz','ogut','espresso','su'],d:6},
+ 'Mocha':{p:100,r:['bardak','ogut','espresso','cikolata','sut','art'],d:6},
+ 'Karamel Macchiato':{p:105,r:['bardak','karamel','ogut','espresso','sut','art'],d:6},
+ 'Sıcak Çikolata':{p:70,r:['bardak','cikolata','sut'],d:6}};
 const FRONTST=[{id:'kasa',name:'Kasa',x:-1.3},{id:'vitrin',name:'Vitrin',x:2.15}];
 for(const st of FRONTST){const sp=sprite(st.name,st.id==='kasa'?'rgba(201,140,30,.92)':'rgba(30,91,69,.9)',0.72);st.sp=sp;sp.position.set(st.x,TOP+0.85,CZ-0.1);scene.add(sp)}
 
@@ -750,7 +764,10 @@ const NAMES=['Ayşe','Mehmet','Zeynep','Can','Elif','Mert','Selin','Emre','Deniz
 const LINES={'Latte':['Bir latte alabilir miyim? Üstüne güzel bir desen olsun!','Sütlü, yumuşak bir şey… latte lütfen.'],'Cappuccino':['Köpüklü, üstü kakaolu bir cappuccino!','Cappuccino, bol köpük lütfen.'],
  'Americano':['Sade, uzun bir kahve… Americano.','Americano, sıcak olsun.'],'Filtre Kahve':['Bir filtre kahve, klasik.','Günaydın! Filtre kahve lütfen.'],
  'Türk Kahvesi':['Bir Türk kahvesi, orta şekerli!','Köpüklü bir Türk kahvesi yapar mısın?'],'Ice Latte':['Çok sıcak… Buzlu latte lütfen!','Ice latte alayım.'],'Frappe':['Soğuk, köpüklü bir frappe!','Frappe var mı? Bir tane lütfen.'],
- 'Kruvasan':['Taze kruvasan var mı?','Bir kruvasan alayım.'],'Muffin':['Muffin lütfen!','Yanına bir muffin…']};
+ 'Kruvasan':['Taze kruvasan var mı?','Bir kruvasan alayım.'],'Muffin':['Muffin lütfen!','Yanına bir muffin…'],
+ 'Espresso':['Kısa ve sert: bir espresso!','Tek shot espresso lütfen.'],'Macchiato':['Macchiato, biraz sütlü olsun.','Espresso üstüne az süt… macchiato!'],
+ 'Iced Americano':['Buzlu americano, sıcakta ilaç gibi!','Iced americano alayım.'],'Mocha':['Çikolatalı kahve… mocha lütfen!','Bir mocha, üstüne desen yap!'],
+ 'Karamel Macchiato':['Karamelli macchiato var mı?','Karamel macchiato, tatlı olsun!'],'Sıcak Çikolata':['Kahve içmiyorum, sıcak çikolata!','Bir sıcak çikolata lütfen.']};
 const QX=[-1.3,0.0,1.3],QZ=CZ+1.25;
 let custId=0;const customers=[];let served=0,missed=0,money=0,tips=0,stars=[];
 function avail(){return Object.keys(MENU).filter(k=>MENU[k].d<=day)}
@@ -809,7 +826,9 @@ function rule(id){ // eldeki bardağa bu istasyon eklenebilir mi? -> null ya da 
   if(id==='ogut')return stock.b>0?null:'Çekirdek bitti! Depodan kasa getir';
   if(id==='espresso'||id==='filtre')return last==='ogut'?null:'Önce kahveyi öğüt';
   if(id==='su')return s.includes('espresso')?null:'Önce espresso çek';
-  if(id==='sut')return !s.includes('espresso')?'Önce espresso çek':stock.m>0?null:'Süt bitti! Depodan kasa getir';
+  if(id==='karamel')return s.length===1?null:'Karamel boş bardağa konur';
+  if(id==='cikolata')return s.length===1||last==='espresso'?null:'Çikolata boş bardağa ya da espressonun hemen üstüne';
+  if(id==='sut')return !(s.includes('espresso')||s.includes('cikolata'))?'Önce espresso çek':stock.m>0?null:'Süt bitti! Depodan kasa getir';
   if(id==='art')return last==='sut'?null:'Önce sütü köpürt';
   if(id==='kakao')return s.includes('sut')?null:'Önce sütü köpürt';
   if(id==='cezve')return s.length!==1?'Cezve boş fincana yapılır':stock.b>0?null:'Çekirdek bitti! Depodan kasa getir';
@@ -962,7 +981,7 @@ actBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(timing)stopTimin
 let day=1,dayOn=false,dayT=210,spawnT=2,relaxed=false;
 const DAYLEN=210;
 function startDay(){dayOn=true;dayT=DAYLEN;spawnT=2;served=0;missed=0;money=0;tips=0;stars=[];stock.c=CUPMAX;stock.b=STKMAX;stock.m=STKMAX;stock.s=0;dirty.forEach((d,i)=>dirtyMesh(i,false));updStockUI();if(!shopOpen){shopOpen=true;drawSign()}endEl.classList.remove('on');document.getElementById('gDay').textContent='Gün '+day;
-  toast(day===1?'Dükkân AÇIK! Siparişi kasada al, arka odada hazırla ☕':day===2?'Yeni tarifler: Latte ve Cappuccino!':day===3?'Yeni tarifler: Ice Latte ve Frappe!':'Gün '+day+' başladı!')}
+  toast(day===1?'Dükkân AÇIK! Siparişi kasada al, arka odada hazırla ☕':day===2?'Yeni tarifler: Latte ve Cappuccino!':day===3?'Yeni tarifler: Ice Latte ve Frappe!':day===6?'Yeni kahveler geldi: Espresso, Macchiato, Iced Americano, Mocha, Karamel Macchiato, Sıcak Çikolata! ☕':'Gün '+day+' başladı!')}
 function endDay(){dayOn=false;if(shopOpen){shopOpen=false;drawSign()}bank+=money;try{localStorage.setItem('pkBank',bank)}catch(e){};customers.slice().forEach(c=>{if(c.state!=='leave')leave(c)});tickets.length=0;renderTickets();setHand(null);
   const avg=stars.length?(stars.reduce((a,b)=>a+b,0)/stars.length):5;const nxt=day+1;
   const news=nxt===2?'Yarın açılıyor: Latte ve Cappuccino (latte art!)':nxt===3?'Yarın açılıyor: Ice Latte ve Frappe':'';
